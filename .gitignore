@@ -14,3 +14,5 @@ htmlcov/
 *.duckdb.wal
 .env
 .DS_Store
+AGENTS.md
+GEMINI.md
