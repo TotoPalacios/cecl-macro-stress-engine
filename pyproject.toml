@@ -23,6 +23,10 @@ dev = [
     "pytest",
     "ruff",
 ]
+dashboard = [
+    "streamlit",
+    "plotly",
+]
 
 [tool.setuptools.packages.find]
 where = ["src"]
