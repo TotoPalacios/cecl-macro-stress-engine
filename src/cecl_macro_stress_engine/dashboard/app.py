@@ -265,13 +265,14 @@ def _apply_carp_layout(
         "paper_bgcolor": "rgba(0,0,0,0)",
         "plot_bgcolor": CARP_PALETTE["surface"],
         "font": {"color": CARP_PALETTE["text_primary"]},
-        "margin": {"l": 48, "r": 24, "t": 44 if title else 24, "b": 44},
+        "margin": {"l": 48, "r": 24, "t": 48 if title else 24, "b": 52},
         "xaxis": {
             "gridcolor": CARP_PALETTE["border"],
             "linecolor": CARP_PALETTE["border"],
             "zerolinecolor": CARP_PALETTE["muted_surface"],
             "tickfont": {"color": CARP_PALETTE["text_secondary"]},
             "title_font": {"color": CARP_PALETTE["text_secondary"]},
+            "automargin": True,
         },
         "yaxis": {
             "gridcolor": CARP_PALETTE["border"],
@@ -279,6 +280,7 @@ def _apply_carp_layout(
             "zerolinecolor": CARP_PALETTE["muted_surface"],
             "tickfont": {"color": CARP_PALETTE["text_secondary"]},
             "title_font": {"color": CARP_PALETTE["text_secondary"]},
+            "automargin": True,
         },
         "legend": {
             "font": {"color": CARP_PALETTE["text_secondary"]},
@@ -306,6 +308,44 @@ def _apply_carp_layout(
         layout_kwargs["legend"]["title"] = {"text": legend_title}  # type: ignore[index]
 
     fig.update_layout(**layout_kwargs)
+    return fig
+
+
+def _apply_quarterly_xaxis(
+    fig: go.Figure,
+    quarters: list[str],
+    *,
+    year_only_labels: bool = False,
+    every_n_years: int = 1,
+) -> go.Figure:
+    """Format categorical YYYYQn X-axes with clean horizontal ticks and zero clipping."""
+    ordered = list(dict.fromkeys(str(q) for q in quarters))
+    if not ordered:
+        return fig
+
+    n_q = len(ordered)
+    if n_q <= 4:
+        tickvals = ordered
+    elif n_q <= 8 and every_n_years == 1:
+        tickvals = [q for q in ordered if q.endswith(("Q1", "Q3"))] or ordered[::2]
+    else:
+        q1_ticks = [q for q in ordered if q.endswith("Q1")]
+        if q1_ticks:
+            tickvals = q1_ticks[:: max(1, every_n_years)]
+            if q1_ticks[-1] not in tickvals and len(q1_ticks) > 1:
+                tickvals.append(q1_ticks[-1])
+        else:
+            step = max(1, n_q // 5)
+            tickvals = ordered[::step]
+
+    ticktext = [q[:4] for q in tickvals] if year_only_labels else tickvals
+    fig.update_xaxes(
+        tickmode="array",
+        tickvals=tickvals,
+        ticktext=ticktext,
+        tickangle=0,
+        automargin=True,
+    )
     return fig
 
 
@@ -748,14 +788,33 @@ def main() -> None:
                 color="scenario",
                 color_discrete_map=SCENARIO_COLORS,
             )
-            fig_m.update_traces(line={"width": 2.6})
+            fig_m.update_traces(
+                line={"width": 2.6},
+                hovertemplate="<b>%{x}</b><br>%{y:.2f}%<extra>%{fullData.name}</extra>",
+            )
             _apply_carp_layout(
                 fig_m,
-                height=310,
+                height=330,
                 title=title_txt,
                 xaxis_title="",
                 yaxis_title="%",
                 legend_title="",
+            )
+            fig_m.update_layout(
+                margin={"l": 48, "r": 16, "t": 68, "b": 48},
+                legend={
+                    "orientation": "h",
+                    "yanchor": "bottom",
+                    "y": 1.02,
+                    "xanchor": "left",
+                    "x": 0.0,
+                },
+            )
+            _apply_quarterly_xaxis(
+                fig_m,
+                combined_macro["quarter"].tolist(),
+                year_only_labels=True,
+                every_n_years=1,
             )
             col_slot.plotly_chart(fig_m, width="stretch", theme=None)
 
@@ -833,10 +892,16 @@ def main() -> None:
             )
             _apply_carp_layout(
                 fig_dist,
-                height=300,
+                height=310,
                 xaxis_title="",
                 yaxis_title="Balance Share (%)",
                 legend_title="IFRS 9 Stage",
+            )
+            _apply_quarterly_xaxis(
+                fig_dist,
+                dist_df["quarter"].tolist(),
+                year_only_labels=False,
+                every_n_years=1,
             )
             st.plotly_chart(fig_dist, width="stretch", theme=None)
 
@@ -888,6 +953,12 @@ def main() -> None:
             )
             fig_pnl.update_layout(barmode="group")
             _apply_carp_layout(fig_pnl, height=360, yaxis_title="USD ($)")
+            _apply_quarterly_xaxis(
+                fig_pnl,
+                pnl_view["quarter"].tolist(),
+                year_only_labels=False,
+                every_n_years=1,
+            )
             st.plotly_chart(fig_pnl, width="stretch", theme=None)
 
         with p2:
@@ -919,6 +990,12 @@ def main() -> None:
                 annotation_font_color=CARP_PALETTE["bright_red"],
             )
             _apply_carp_layout(fig_cet1, height=360, yaxis_title="CET1 Ratio (%)")
+            _apply_quarterly_xaxis(
+                fig_cet1,
+                pnl_view["quarter"].tolist(),
+                year_only_labels=False,
+                every_n_years=1,
+            )
             st.plotly_chart(fig_cet1, width="stretch", theme=None)
 
         st.subheader("Cumulative Multi-Quarter P&L and Capital Executive Summary")
@@ -1045,11 +1122,17 @@ def main() -> None:
         )
         _apply_carp_layout(
             fig_bt,
-            height=360,
+            height=370,
             title=f"{bt_seg.replace('_', ' ').title()} - {bt_target.upper()} Walk-Forward Backtest",
             xaxis_title="Historical Quarter",
             yaxis_title="Rate (%)",
             legend_title="Series",
+        )
+        _apply_quarterly_xaxis(
+            fig_bt,
+            bt_view["quarter"].tolist(),
+            year_only_labels=True,
+            every_n_years=2,
         )
         st.plotly_chart(fig_bt, width="stretch", theme=None)
 
