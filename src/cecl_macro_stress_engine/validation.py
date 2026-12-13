@@ -1,9 +1,13 @@
-"""Federal Reserve SR 11-7 Model Validation, Out-of-Time Backtesting & Tornado Sensitivity Suite.
+"""Model Validation, Out-of-Time Holdout Backtesting & Tornado Sensitivity Suite.
 
-Provides institutional Model Risk Management (MRM) validation utilities:
-- Walk-forward Out-of-Time (OOT) backtesting of statsmodels logit-OLS satellite regressions.
-- Econometric residual & stability diagnostics (Durbin-Watson, VIF, Jarque-Bera, Breusch-Pagan)
-  with automated SR 11-7 RAG governance status badges (PASS / WATCH / FAIL).
+Provides quantitative Model Risk Management (MRM) validation diagnostics inspired by
+foundational supervisory principles (originally articulated in SR 11-7 and succeeded by
+interagency SR 26-2 on April 17, 2026). These diagnostics support technical outcomes
+analysis and sensitivity testing and do not constitute formal regulatory compliance:
+- Chronological Out-of-Time (OOT) holdout backtesting (44Q train / 16Q holdout) of
+  statsmodels logit-OLS satellite regressions.
+- Full-sample (60Q) econometric residual & collinearity diagnostics (Durbin-Watson, VIF,
+  Jarque-Bera, Breusch-Pagan) paired with configurable RAG thresholds (PASS / WATCH / FAIL).
 - One-at-a-Time (OAT) Tornado sensitivity analysis for Probability-Weighted CECL ECL and
   Severe Trough CET1 Capital Ratio across macro, credit, behavioral, and funding shocks.
 """
@@ -42,7 +46,7 @@ RAGStatus = Literal["PASS", "WATCH", "FAIL"]
 
 @dataclass(frozen=True)
 class ValidationConfig:
-    """Governance thresholds and backtest split configuration for SR 11-7 validation."""
+    """Configurable diagnostic thresholds and chronological OOT split settings."""
 
     oot_quarters: int = 16
     dw_pass_range: tuple[float, float] = (1.35, 2.65)
@@ -67,7 +71,7 @@ class ValidationConfig:
 
 @dataclass(frozen=True)
 class ModelValidationResult:
-    """Complete SR 11-7 validation scorecard, OOT backtest series, VIFs, and Tornado tables."""
+    """Complete MRM validation scorecard, OOT backtest series, VIFs, and Tornado tables."""
 
     scorecard: pd.DataFrame
     backtest_series: pd.DataFrame
@@ -107,7 +111,7 @@ def _evaluate_rag(
     rmse_ratio: float,
     cfg: ValidationConfig,
 ) -> tuple[RAGStatus, str]:
-    """Assign an institutional SR 11-7 RAG governance status and concise rationale."""
+    """Assign a configurable MRM RAG diagnostic status and concise rationale."""
     fail_reasons: list[str] = []
     watch_reasons: list[str] = []
 
@@ -145,7 +149,7 @@ def _evaluate_rag(
         return "FAIL", "; ".join(fail_reasons + watch_reasons)
     if watch_reasons:
         return "WATCH", "; ".join(watch_reasons)
-    return "PASS", "All SR 11-7 econometric and OOT stability checks within thresholds"
+    return "PASS", "All econometric and OOT stability checks within configured thresholds"
 
 
 def compute_macro_vif_table(
@@ -187,7 +191,12 @@ def run_oot_backtest_and_diagnostics(
     config: ValidationConfig | None = None,
     seed: int = 123,
 ) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
-    """Run walk-forward OOT backtesting and SR 11-7 residual diagnostics on all satellite models.
+    """Run chronological OOT holdout backtesting and full-sample residual diagnostics.
+
+    Fits each satellite model strictly on the training window (default 44Q) to compute
+    out-of-time accuracy metrics on the holdout window (default 16Q), and computes
+    Durbin-Watson, VIF, Jarque-Bera, and Breusch-Pagan diagnostics on the full-sample
+    deployed OLS specification.
 
     Args:
         historical_df: Historical macro-credit panel. Defaults to calibrated 60-quarter panel.
@@ -571,7 +580,7 @@ def run_tornado_sensitivity(
 
 
 class ModelValidationSuite:
-    """Institutional Federal Reserve SR 11-7 validation runner for CECL / IFRS 9 models."""
+    """Quantitative MRM validation runner for CECL / IFRS 9 satellite and stress models."""
 
     def __init__(
         self,
@@ -595,7 +604,7 @@ class ModelValidationSuite:
         horizon_quarters: int = 20,
         seed: int = 123,
     ) -> ModelValidationResult:
-        """Execute full SR 11-7 backtesting, residual diagnostics, and OAT Tornado analysis."""
+        """Execute chronological OOT backtesting, residual diagnostics, and OAT Tornado analysis."""
         scorecard, backtest_series, vif_table = run_oot_backtest_and_diagnostics(
             historical_df=historical_df,
             config=self.validation_config,

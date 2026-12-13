@@ -1,4 +1,4 @@
-"""Unit tests for Federal Reserve SR 11-7 Model Validation, OOT Backtesting & Tornado Suite."""
+"""Unit tests for MRM Model Validation, Chronological OOT Backtesting & Tornado Suite."""
 
 from __future__ import annotations
 

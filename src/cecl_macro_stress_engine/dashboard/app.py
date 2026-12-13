@@ -633,8 +633,8 @@ def _render_validation_scorecard_table(scorecard_df: pd.DataFrame) -> None:
             "max_vif": st.column_config.NumberColumn("Max VIF", format="%.3f"),
             "jb_pvalue": st.column_config.NumberColumn("Jarque-Bera p-val", format="%.3f"),
             "bp_pvalue": st.column_config.NumberColumn("Breusch-Pagan p-val", format="%.3f"),
-            "rag_status": st.column_config.TextColumn("SR 11-7 Status"),
-            "governance_notes": st.column_config.TextColumn("Governance Notes"),
+            "rag_status": st.column_config.TextColumn("MRM Status"),
+            "governance_notes": st.column_config.TextColumn("Diagnostic Notes"),
         },
     )
 
@@ -788,7 +788,7 @@ def _cached_oot_diagnostics(
     )
 
 
-@st.cache_data(show_spinner="Computing SR 11-7 OAT Tornado sensitivities...")
+@st.cache_data(show_spinner="Computing OAT Tornado sensitivities...")
 def _cached_tornado(
     n_loans: int,
     seed: int,
@@ -1043,7 +1043,7 @@ def main() -> None:
             "CECL vs. IFRS 9 Overview",
             "Macro Paths & Stage Migration",
             "ACL Roll-Forward & P&L / CET1",
-            "SR 11-7 Validation & Export",
+            "Model Validation & Export",
         ]
     )
 
@@ -1393,7 +1393,13 @@ def main() -> None:
         _render_executive_pnl_table(res.executive_summary)
 
     with tab4:
-        st.subheader("Federal Reserve SR 11-7 Model Validation & Backtesting")
+        st.subheader("Model Validation, OOT Backtesting & Sensitivity Diagnostics")
+        st.caption(
+            "Quantitative validation diagnostics inspired by foundational MRM principles "
+            "(originally articulated in SR 11-7, superseded by interagency SR 26-2 on April 17, "
+            "2026). Illustrative technical validation on synthetic historical panels - not formal "
+            "regulatory compliance."
+        )
         scorecard_df, backtest_df, vif_df = _cached_oot_diagnostics(oot_quarters=16)
         cecl_tornado_df, cet1_tornado_df = _cached_tornado(
             n_loans=int(n_loans),
@@ -1422,7 +1428,7 @@ def main() -> None:
         st.markdown(
             f"""
             <div class="carp-badge-row" style="margin-bottom: 0.9rem;">
-                <span class="carp-badge carp-badge-pass">SR 11-7 PASS: {n_pass}/9</span>
+                <span class="carp-badge carp-badge-pass">MRM PASS: {n_pass}/9</span>
                 <span class="carp-badge carp-badge-warn">WATCH: {n_watch}/9</span>
                 <span class="carp-badge carp-badge-breach">FAIL: {n_fail}/9</span>
                 {vif_badges}
@@ -1431,10 +1437,13 @@ def main() -> None:
             unsafe_allow_html=True,
         )
 
-        st.markdown("**SR 11-7 Validation Scorecard (44Q Train / 16Q Out-of-Time Holdout)**")
+        st.markdown(
+            "**Model Validation Scorecard (44Q Train / 16Q OOT Holdout Accuracy; "
+            "60Q Full-Sample Residual Diagnostics)**"
+        )
         _render_validation_scorecard_table(scorecard_df)
 
-        st.subheader("Out-of-Time (OOT) Satellite Backtest: Actual vs. Predicted")
+        st.subheader("Chronological Out-of-Time (OOT) Satellite Backtest: Actual vs. Predicted")
         b1, b2 = st.columns(2)
         bt_seg = b1.selectbox(
             "Backtest Segment",
@@ -1499,7 +1508,7 @@ def main() -> None:
             height=380,
             title=(
                 f"{_format_segment_label(bt_seg)} - "
-                f"{_format_target_label(bt_target)} Walk-Forward Backtest"
+                f"{_format_target_label(bt_target)} Chronological OOT Backtest"
             ),
             xaxis_title="Historical Quarter",
             yaxis_title="Rate (%)",
@@ -1551,7 +1560,7 @@ def main() -> None:
             st.markdown("**Full-Sample statsmodels Satellite Diagnostics**")
             _render_satellite_diagnostics_table(suite.diagnostics_summary())
 
-        st.subheader("Export Stress Test & SR 11-7 Reports")
+        st.subheader("Export Stress Test & Validation Reports")
         d1, d2, d3, d4, d5 = st.columns(5)
         d1.download_button(
             "Scenario Summary (CSV)",
@@ -1572,9 +1581,9 @@ def main() -> None:
             mime="text/csv",
         )
         d4.download_button(
-            "SR 11-7 Scorecard (CSV)",
+            "Validation Scorecard (CSV)",
             data=scorecard_df.to_csv(index=False).encode("utf-8"),
-            file_name="sr11_7_validation_scorecard.csv",
+            file_name="mrm_validation_scorecard.csv",
             mime="text/csv",
         )
         d5.download_button(
