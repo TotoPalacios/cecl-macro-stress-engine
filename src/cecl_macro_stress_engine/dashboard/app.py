@@ -42,20 +42,22 @@ from cecl_macro_stress_engine.pnl_rollforward import (
 
 # Unified CARP Visual Identity Palette (Dark Mode)
 CARP_PALETTE: dict[str, str] = {
-    "bg_canvas": "#111827",       # Main Background / Midnight
-    "surface": "#262524",         # Primary Surface / Charcoal
-    "border": "#21201D",          # Dark Card / Grid Border
-    "muted_surface": "#504F3E",   # Olive Charcoal Muted
-    "text_primary": "#EEEEEB",    # Off White
-    "text_secondary": "#C7C7B6",  # Stone
-    "text_muted": "#7A7B7E",      # Steel Gray
-    "red": "#E2211C",             # CARP Red (Primary CTA / Severe / CECL)
-    "bright_red": "#EE1B2C",      # Bright Red (Hover / Threshold Breach)
-    "deep_red": "#881E1A",        # Deep Red / Burgundy Accent
-    "navy": "#232D4F",            # Navy Blue (Header / Callout Contrast)
-    "green": "#6AA746",           # Accent Green (Pass / Base / Stage 1)
-    "yellow": "#F6B40E",          # Accent Yellow (Warning / Adverse / Stage 2)
-    "sky_blue": "#74ACDF",        # Sky Blue (Info / IFRS 9 / Weighted)
+    "bg_canvas": "#111111",                 # Main Background / Deep Neutral Rich Black
+    "bg_canvas_warm": "#1A1A14",            # Optional Warmer Olive-Stone Canvas
+    "surface": "#262524",                   # Primary Surface / Charcoal
+    "card_border": "rgba(80, 79, 62, 0.30)",  # Subtle Warm-Edged Card Border
+    "border": "#21201D",                    # Inner Gridlines / Structural Hairlines
+    "muted_surface": "#504F3E",             # Olive Charcoal Muted
+    "text_primary": "#EEEEEB",              # Off White
+    "text_secondary": "#C7C7B6",            # Stone
+    "text_muted": "#7A7B7E",                # Steel Gray
+    "red": "#E2211C",                       # CARP Red (Primary CTA / Severe / CECL)
+    "bright_red": "#EE1B2C",                # Bright Red (Hover / Threshold Breach)
+    "deep_red": "#881E1A",                  # Deep Red / Burgundy Accent
+    "navy": "#232D4F",                      # Navy Blue (Header / Callout Contrast)
+    "green": "#6AA746",                     # Accent Green (Pass / Base / Stage 1)
+    "yellow": "#F6B40E",                    # Accent Yellow (Warning / Adverse / Stage 2)
+    "sky_blue": "#74ACDF",                  # Sky Blue (Info / IFRS 9 / Weighted)
 }
 
 SCENARIO_COLORS: dict[str, str] = {
@@ -74,13 +76,22 @@ STAGE_COLORS: dict[str, str] = {
 
 CARP_CSS = """
 <style>
+    :root {
+        --bg-canvas: #111111;
+        --bg-canvas-warm: #1A1A14;
+        --surface-card: #262524;
+        --border-card: rgba(80, 79, 62, 0.30);
+        --border-hairline: #21201D;
+    }
+
     /* Main canvas and typography */
-    .stApp {
-        background-color: #111827;
+    html, body, .stApp {
+        background-color: var(--bg-canvas);
         color: #EEEEEB;
     }
     [data-testid="stHeader"] {
-        background-color: rgba(17, 24, 39, 0.85);
+        background-color: rgba(17, 17, 17, 0.88);
+        border-bottom: 1px solid var(--border-hairline);
     }
     h1, h2, h3, h4 {
         color: #EEEEEB !important;
@@ -95,22 +106,22 @@ CARP_CSS = """
 
     /* Sidebar surface */
     [data-testid="stSidebar"] {
-        background-color: #262524;
-        border-right: 1px solid #21201D;
+        background-color: var(--surface-card);
+        border-right: 1px solid var(--border-card);
     }
-    [data-testid="stSidebar"] hr {
-        border-color: #504F3E;
+    [data-testid="stSidebar"] hr, hr {
+        border-color: var(--border-card);
     }
 
     /* Executive Navy / Burgundy header banner */
     .carp-banner {
-        background: linear-gradient(135deg, #232D4F 0%, #111827 70%, #881E1A 100%);
-        border: 1px solid #21201D;
+        background: linear-gradient(135deg, #232D4F 0%, #111111 70%, #881E1A 100%);
+        border: 1px solid var(--border-card);
         border-left: 4px solid #E2211C;
         border-radius: 10px;
         padding: 1.15rem 1.4rem;
         margin-bottom: 1.1rem;
-        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
     }
     .carp-banner-title {
         color: #EEEEEB;
@@ -135,7 +146,7 @@ CARP_CSS = """
         border-radius: 999px;
         font-size: 0.78rem;
         font-weight: 600;
-        border: 1px solid #21201D;
+        border: 1px solid var(--border-hairline);
     }
     .carp-badge-pass {
         background-color: rgba(106, 167, 70, 0.18);
@@ -163,14 +174,14 @@ CARP_CSS = """
         border-color: #504F3E;
     }
 
-    /* Metric cards */
+    /* Elevated KPI cards */
     [data-testid="stMetric"] {
-        background-color: #262524;
-        border: 1px solid #21201D;
+        background-color: var(--surface-card);
+        border: 1px solid var(--border-card);
         border-top: 3px solid #504F3E;
         border-radius: 8px;
         padding: 0.85rem 1rem;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.32);
     }
     [data-testid="stMetricLabel"] {
         color: #C7C7B6 !important;
@@ -180,22 +191,25 @@ CARP_CSS = """
         color: #EEEEEB !important;
     }
 
-    /* Expanders & DataFrames */
-    [data-testid="stExpander"], [data-testid="stDataFrame"] {
-        background-color: #262524;
-        border: 1px solid #21201D;
+    /* Elevated Chart Containers, Expanders & DataFrames */
+    [data-testid="stPlotlyChart"], [data-testid="stExpander"], [data-testid="stDataFrame"] {
+        background-color: var(--surface-card);
+        border: 1px solid var(--border-card);
         border-radius: 8px;
+    }
+    [data-testid="stPlotlyChart"] {
+        padding: 0.35rem 0.5rem;
     }
 
     /* Tabs */
     .stTabs [data-baseweb="tab-list"] {
         gap: 0.4rem;
-        border-bottom: 1px solid #21201D;
+        border-bottom: 1px solid var(--border-hairline);
     }
     .stTabs [data-baseweb="tab"] {
-        background-color: #262524;
+        background-color: var(--surface-card);
         color: #C7C7B6;
-        border: 1px solid #21201D;
+        border: 1px solid var(--border-card);
         border-bottom: none;
         border-radius: 6px 6px 0 0;
         padding: 0.45rem 0.95rem;
