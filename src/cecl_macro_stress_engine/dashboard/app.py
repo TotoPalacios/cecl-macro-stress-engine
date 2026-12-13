@@ -113,9 +113,9 @@ CARP_CSS = """
         border-color: var(--border-card);
     }
 
-    /* Executive Navy / Burgundy header banner */
+    /* Executive Rich Black to Burgundy header banner */
     .carp-banner {
-        background: linear-gradient(135deg, #232D4F 0%, #111111 70%, #881E1A 100%);
+        background: linear-gradient(90deg, #111111 0%, #111111 55%, #881E1A 100%);
         border: 1px solid var(--border-card);
         border-left: 4px solid #E2211C;
         border-radius: 10px;
