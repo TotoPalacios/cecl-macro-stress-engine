@@ -89,6 +89,19 @@ print(result.executive_summary)
 
 ### 4. Launch the Interactive CFO / Risk Manager Dashboard
 
-```bash
-streamlit run src/cecl_macro_stress_engine/dashboard/app.py
+The repository includes `.streamlit/config.toml` configured with `gatherUsageStats = false` (skipping first-run email prompts) and `fileWatcherType = "poll"` for reliable Windows startup.
+
+```powershell
+# Windows PowerShell (standard local browser launch):
+.\.venv\Scripts\python.exe -m streamlit run src/cecl_macro_stress_engine/dashboard/app.py
+
+# Headless mode (no automatic browser popup):
+.\.venv\Scripts\python.exe -m streamlit run src/cecl_macro_stress_engine/dashboard/app.py --server.headless true
 ```
+
+```bash
+# macOS / Linux:
+python -m streamlit run src/cecl_macro_stress_engine/dashboard/app.py
+```
+
+Note: The very first launch after a fresh install on Windows may take 5-15 seconds while Python compiles Plotly bytecode caches (`.pyc`); subsequent launches and cached slider updates run in under a second.

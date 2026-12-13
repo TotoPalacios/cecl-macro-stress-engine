@@ -1,7 +1,7 @@
 """Executive CFO & Risk Manager Simulator for CECL (ASC 326) & IFRS 9 Stress Testing.
 
 Launch with:
-    streamlit run src/cecl_macro_stress_engine/dashboard/app.py
+    python -m streamlit run src/cecl_macro_stress_engine/dashboard/app.py
 """
 
 from __future__ import annotations
@@ -57,6 +57,7 @@ def _cached_satellite_suite() -> MacroSatelliteSuite:
     return MacroSatelliteSuite.fit(seed=123)
 
 
+@st.cache_data(show_spinner=False)
 def _df_to_parquet_bytes(df: pd.DataFrame) -> bytes:
     buf = io.BytesIO()
     pq.write_table(pa.Table.from_pandas(df, preserve_index=False), buf, compression="snappy")
@@ -67,7 +68,8 @@ def _fmt_millions(value: float) -> str:
     return f"${value / 1e6:,.2f}M"
 
 
-def _run_simulation(
+@st.cache_data(show_spinner="Running CECL & IFRS 9 stress engine...")
+def _cached_simulation(
     n_loans: int,
     seed: int,
     horizon_quarters: int,
@@ -76,12 +78,15 @@ def _run_simulation(
     ff_shock_bps: int,
     cpi_shock_pp: float,
     apply_shock_to_base: bool,
-    weights: ScenarioWeights,
+    w_base: float,
+    w_adv: float,
+    w_sev: float,
     deposit_beta: float,
     initial_cet1_pct: float,
-) -> tuple[pd.DataFrame, dict[ScenarioName, pd.DataFrame], MacroSatelliteSuite, PnLRollForwardResult]:
+) -> tuple[dict[ScenarioName, pd.DataFrame], PnLRollForwardResult]:
     loans = _cached_portfolio(n_loans, seed)
     suite = _cached_satellite_suite()
+    weights = ScenarioWeights(base=w_base, adverse=w_adv, severe=w_sev)
 
     shock = MacroShockSpec(
         unemployment_shock_pp=unemp_shock_pp,
@@ -113,7 +118,7 @@ def _run_simulation(
         weights=weights,
     )
     res = engine.run(loans, scenarios=scenarios, horizon_quarters=horizon_quarters, weights=weights)
-    return loans, scenarios, suite, res
+    return scenarios, res
 
 
 def main() -> None:
@@ -167,7 +172,9 @@ def main() -> None:
         deposit_beta = st.slider("Deposit / Funding Beta", 0.10, 0.90, 0.45, step=0.05)
         initial_cet1_pct = st.slider("Starting CET1 Ratio (%)", 8.0, 16.0, 11.5, step=0.25)
 
-    loans, scenarios, suite, res = _run_simulation(
+    loans = _cached_portfolio(int(n_loans), int(seed))
+    suite = _cached_satellite_suite()
+    scenarios, res = _cached_simulation(
         n_loans=int(n_loans),
         seed=int(seed),
         horizon_quarters=20,
@@ -176,7 +183,9 @@ def main() -> None:
         ff_shock_bps=int(ff_shock_bps),
         cpi_shock_pp=float(cpi_shock_pp),
         apply_shock_to_base=bool(apply_shock_to_base),
-        weights=weights,
+        w_base=weights.base,
+        w_adv=weights.adverse,
+        w_sev=weights.severe,
         deposit_beta=float(deposit_beta),
         initial_cet1_pct=float(initial_cet1_pct),
     )
@@ -255,7 +264,7 @@ def main() -> None:
                 labels={"ecl": "Expected Credit Loss ($)", "scenario": "Scenario"},
             )
             fig_comp.update_layout(height=380, legend_title_text="Accounting Standard")
-            st.plotly_chart(fig_comp, use_container_width=True)
+            st.plotly_chart(fig_comp, width="stretch")
 
         with col_b:
             st.subheader("Weighted ECL Bridge: TTC -> IFRS 9 Cliff -> CECL")
@@ -288,13 +297,13 @@ def main() -> None:
                 )
             )
             fig_wf.update_layout(height=380, yaxis_title="Reserve Amount ($)")
-            st.plotly_chart(fig_wf, use_container_width=True)
+            st.plotly_chart(fig_wf, width="stretch")
 
         st.subheader("Weighted Segment Attribution Breakdown")
         seg_w = res.acl_engine_result.segment_attribution.loc[
             res.acl_engine_result.segment_attribution["scenario"] == "weighted"
         ]
-        st.dataframe(seg_w, use_container_width=True, hide_index=True)
+        st.dataframe(seg_w, width="stretch", hide_index=True)
 
     with tab2:
         st.subheader("Multi-Quarter Macroeconomic Scenario Trajectories")
@@ -314,7 +323,7 @@ def main() -> None:
                 title=title_txt,
             )
             fig_m.update_layout(height=300, xaxis_title="", yaxis_title="%", legend_title="")
-            col_slot.plotly_chart(fig_m, use_container_width=True)
+            col_slot.plotly_chart(fig_m, width="stretch")
 
         s1_col, s2_col = st.columns(2)
         with s1_col:
@@ -337,7 +346,7 @@ def main() -> None:
                 labels={"balance_share_pct": "Portfolio Balance Share (%)"},
             )
             fig_stg.update_layout(height=360)
-            st.plotly_chart(fig_stg, use_container_width=True)
+            st.plotly_chart(fig_stg, width="stretch")
 
         with s2_col:
             st.subheader("Markov Stage Migration Path (Quarterly Forecast)")
@@ -391,7 +400,7 @@ def main() -> None:
                 labels={"Share": "Balance Share (%)"},
             )
             fig_dist.update_layout(height=300, xaxis_title="")
-            st.plotly_chart(fig_dist, use_container_width=True)
+            st.plotly_chart(fig_dist, width="stretch")
 
     with tab3:
         st.subheader("Quarterly Allowance for Credit Losses (ACL) Roll-Forward")
@@ -407,7 +416,7 @@ def main() -> None:
             (res.acl_rollforward["scenario"] == rf_scen)
             & (res.acl_rollforward["regime"] == rf_regime)
         ]
-        st.dataframe(rf_view, use_container_width=True, hide_index=True)
+        st.dataframe(rf_view, width="stretch", hide_index=True)
 
         p1, p2 = st.columns(2)
         pnl_view = res.pnl_schedule.loc[res.pnl_schedule["scenario"] == rf_scen]
@@ -440,7 +449,7 @@ def main() -> None:
                 )
             )
             fig_pnl.update_layout(barmode="group", height=360, yaxis_title="USD ($)")
-            st.plotly_chart(fig_pnl, use_container_width=True)
+            st.plotly_chart(fig_pnl, width="stretch")
 
         with p2:
             st.subheader(f"CET1 Capital Ratio Trajectory ({rf_scen.upper()})")
@@ -470,14 +479,14 @@ def main() -> None:
                 annotation_text="7.0% Basel III Min + CCB",
             )
             fig_cet1.update_layout(height=360, yaxis_title="CET1 Ratio (%)")
-            st.plotly_chart(fig_cet1, use_container_width=True)
+            st.plotly_chart(fig_cet1, width="stretch")
 
         st.subheader("Cumulative Multi-Quarter P&L and Capital Executive Summary")
-        st.dataframe(res.executive_summary, use_container_width=True, hide_index=True)
+        st.dataframe(res.executive_summary, width="stretch", hide_index=True)
 
     with tab4:
         st.subheader("Econometric Satellite Model Diagnostics (statsmodels Logit-OLS)")
-        st.dataframe(suite.diagnostics_summary(), use_container_width=True, hide_index=True)
+        st.dataframe(suite.diagnostics_summary(), width="stretch", hide_index=True)
 
         st.subheader("Export Stress Test Reports")
         d1, d2, d3, d4 = st.columns(4)

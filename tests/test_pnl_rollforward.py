@@ -150,3 +150,9 @@ def test_pnl_config_validation_and_dashboard_compiles() -> None:
     )
     assert app_path.exists()
     py_compile.compile(str(app_path), doraise=True)
+
+    streamlit_testing = pytest.importorskip("streamlit.testing.v1")
+    at = streamlit_testing.AppTest.from_file(str(app_path), default_timeout=60)
+    at.run()
+    assert len(at.exception) == 0
+    assert len(at.metric) == 5
