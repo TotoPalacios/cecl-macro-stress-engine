@@ -1,5 +1,7 @@
 """Executive CFO & Risk Manager Simulator for CECL (ASC 326) & IFRS 9 Stress Testing.
 
+Styled with the unified CARP Visual Identity Palette (Dark Mode default).
+
 Launch with:
     python -m streamlit run src/cecl_macro_stress_engine/dashboard/app.py
 """
@@ -38,13 +40,254 @@ from cecl_macro_stress_engine.pnl_rollforward import (
     PnLRollForwardResult,
 )
 
-SCENARIO_COLORS: dict[str, str] = {
-    "ttc_baseline": "#64748b",
-    "base": "#2563eb",
-    "adverse": "#d97706",
-    "severe": "#dc2626",
-    "weighted": "#0f766e",
+# Unified CARP Visual Identity Palette (Dark Mode)
+CARP_PALETTE: dict[str, str] = {
+    "bg_canvas": "#111827",       # Main Background / Midnight
+    "surface": "#262524",         # Primary Surface / Charcoal
+    "border": "#21201D",          # Dark Card / Grid Border
+    "muted_surface": "#504F3E",   # Olive Charcoal Muted
+    "text_primary": "#EEEEEB",    # Off White
+    "text_secondary": "#C7C7B6",  # Stone
+    "text_muted": "#7A7B7E",      # Steel Gray
+    "red": "#E2211C",             # CARP Red (Primary CTA / Severe / CECL)
+    "bright_red": "#EE1B2C",      # Bright Red (Hover / Threshold Breach)
+    "deep_red": "#881E1A",        # Deep Red / Burgundy Accent
+    "navy": "#232D4F",            # Navy Blue (Header / Callout Contrast)
+    "green": "#6AA746",           # Accent Green (Pass / Base / Stage 1)
+    "yellow": "#F6B40E",          # Accent Yellow (Warning / Adverse / Stage 2)
+    "sky_blue": "#74ACDF",        # Sky Blue (Info / IFRS 9 / Weighted)
 }
+
+SCENARIO_COLORS: dict[str, str] = {
+    "ttc_baseline": CARP_PALETTE["text_muted"],
+    "base": CARP_PALETTE["green"],
+    "adverse": CARP_PALETTE["yellow"],
+    "severe": CARP_PALETTE["red"],
+    "weighted": CARP_PALETTE["sky_blue"],
+}
+
+STAGE_COLORS: dict[str, str] = {
+    "Stage 1": CARP_PALETTE["green"],
+    "Stage 2": CARP_PALETTE["yellow"],
+    "Stage 3": CARP_PALETTE["red"],
+}
+
+CARP_CSS = """
+<style>
+    /* Main canvas and typography */
+    .stApp {
+        background-color: #111827;
+        color: #EEEEEB;
+    }
+    [data-testid="stHeader"] {
+        background-color: rgba(17, 24, 39, 0.85);
+    }
+    h1, h2, h3, h4 {
+        color: #EEEEEB !important;
+        letter-spacing: -0.01em;
+    }
+    p, label, .stCaption, [data-testid="stCaptionContainer"] {
+        color: #C7C7B6 !important;
+    }
+    small, .carp-muted {
+        color: #7A7B7E !important;
+    }
+
+    /* Sidebar surface */
+    [data-testid="stSidebar"] {
+        background-color: #262524;
+        border-right: 1px solid #21201D;
+    }
+    [data-testid="stSidebar"] hr {
+        border-color: #504F3E;
+    }
+
+    /* Executive Navy / Burgundy header banner */
+    .carp-banner {
+        background: linear-gradient(135deg, #232D4F 0%, #111827 70%, #881E1A 100%);
+        border: 1px solid #21201D;
+        border-left: 4px solid #E2211C;
+        border-radius: 10px;
+        padding: 1.15rem 1.4rem;
+        margin-bottom: 1.1rem;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    }
+    .carp-banner-title {
+        color: #EEEEEB;
+        font-size: 1.65rem;
+        font-weight: 700;
+        margin: 0 0 0.25rem 0;
+    }
+    .carp-banner-sub {
+        color: #C7C7B6;
+        font-size: 0.92rem;
+        margin: 0 0 0.65rem 0;
+    }
+    .carp-badge-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        align-items: center;
+    }
+    .carp-badge {
+        display: inline-block;
+        padding: 0.2rem 0.65rem;
+        border-radius: 999px;
+        font-size: 0.78rem;
+        font-weight: 600;
+        border: 1px solid #21201D;
+    }
+    .carp-badge-pass {
+        background-color: rgba(106, 167, 70, 0.18);
+        color: #6AA746;
+        border-color: #6AA746;
+    }
+    .carp-badge-warn {
+        background-color: rgba(246, 180, 14, 0.18);
+        color: #F6B40E;
+        border-color: #F6B40E;
+    }
+    .carp-badge-breach {
+        background-color: rgba(226, 33, 28, 0.22);
+        color: #EE1B2C;
+        border-color: #E2211C;
+    }
+    .carp-badge-info {
+        background-color: rgba(116, 172, 223, 0.16);
+        color: #74ACDF;
+        border-color: #74ACDF;
+    }
+    .carp-badge-neutral {
+        background-color: rgba(80, 79, 62, 0.45);
+        color: #C7C7B6;
+        border-color: #504F3E;
+    }
+
+    /* Metric cards */
+    [data-testid="stMetric"] {
+        background-color: #262524;
+        border: 1px solid #21201D;
+        border-top: 3px solid #504F3E;
+        border-radius: 8px;
+        padding: 0.85rem 1rem;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    }
+    [data-testid="stMetricLabel"] {
+        color: #C7C7B6 !important;
+        font-weight: 600;
+    }
+    [data-testid="stMetricValue"] {
+        color: #EEEEEB !important;
+    }
+
+    /* Expanders & DataFrames */
+    [data-testid="stExpander"], [data-testid="stDataFrame"] {
+        background-color: #262524;
+        border: 1px solid #21201D;
+        border-radius: 8px;
+    }
+
+    /* Tabs */
+    .stTabs [data-baseweb="tab-list"] {
+        gap: 0.4rem;
+        border-bottom: 1px solid #21201D;
+    }
+    .stTabs [data-baseweb="tab"] {
+        background-color: #262524;
+        color: #C7C7B6;
+        border: 1px solid #21201D;
+        border-bottom: none;
+        border-radius: 6px 6px 0 0;
+        padding: 0.45rem 0.95rem;
+    }
+    .stTabs [data-baseweb="tab"]:hover {
+        background-color: #504F3E;
+        color: #EEEEEB;
+    }
+    .stTabs [aria-selected="true"] {
+        background-color: #232D4F !important;
+        color: #EEEEEB !important;
+        border-top: 2px solid #E2211C !important;
+    }
+
+    /* Primary CTAs & Download Buttons */
+    .stButton > button, .stDownloadButton > button {
+        background-color: #E2211C;
+        color: #EEEEEB;
+        border: 1px solid #881E1A;
+        border-radius: 6px;
+        font-weight: 600;
+        transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .stButton > button:hover, .stDownloadButton > button:hover {
+        background-color: #EE1B2C;
+        border-color: #EE1B2C;
+        color: #EEEEEB;
+    }
+    .stButton > button:focus, .stDownloadButton > button:focus {
+        box-shadow: 0 0 0 2px rgba(226, 33, 28, 0.45);
+    }
+</style>
+"""
+
+
+def _apply_carp_layout(
+    fig: go.Figure,
+    *,
+    height: int = 360,
+    title: str | None = None,
+    xaxis_title: str | None = None,
+    yaxis_title: str | None = None,
+    legend_title: str | None = None,
+) -> go.Figure:
+    """Apply unified CARP Dark Mode layout styling to any Plotly figure."""
+    layout_kwargs: dict[str, object] = {
+        "height": height,
+        "paper_bgcolor": "rgba(0,0,0,0)",
+        "plot_bgcolor": CARP_PALETTE["surface"],
+        "font": {"color": CARP_PALETTE["text_primary"]},
+        "margin": {"l": 48, "r": 24, "t": 44 if title else 24, "b": 44},
+        "xaxis": {
+            "gridcolor": CARP_PALETTE["border"],
+            "linecolor": CARP_PALETTE["border"],
+            "zerolinecolor": CARP_PALETTE["muted_surface"],
+            "tickfont": {"color": CARP_PALETTE["text_secondary"]},
+            "title_font": {"color": CARP_PALETTE["text_secondary"]},
+        },
+        "yaxis": {
+            "gridcolor": CARP_PALETTE["border"],
+            "linecolor": CARP_PALETTE["border"],
+            "zerolinecolor": CARP_PALETTE["muted_surface"],
+            "tickfont": {"color": CARP_PALETTE["text_secondary"]},
+            "title_font": {"color": CARP_PALETTE["text_secondary"]},
+        },
+        "legend": {
+            "font": {"color": CARP_PALETTE["text_secondary"]},
+            "title_font": {"color": CARP_PALETTE["text_primary"]},
+            "bgcolor": "rgba(38, 37, 36, 0.65)",
+            "bordercolor": CARP_PALETTE["border"],
+            "borderwidth": 1,
+        },
+        "hoverlabel": {
+            "bgcolor": CARP_PALETTE["navy"],
+            "bordercolor": CARP_PALETTE["muted_surface"],
+            "font": {"color": CARP_PALETTE["text_primary"]},
+        },
+    }
+    if title is not None:
+        layout_kwargs["title"] = {
+            "text": title,
+            "font": {"color": CARP_PALETTE["text_primary"], "size": 15},
+        }
+    if xaxis_title is not None:
+        layout_kwargs["xaxis"]["title"] = xaxis_title  # type: ignore[index]
+    if yaxis_title is not None:
+        layout_kwargs["yaxis"]["title"] = yaxis_title  # type: ignore[index]
+    if legend_title is not None:
+        layout_kwargs["legend"]["title"] = {"text": legend_title}  # type: ignore[index]
+
+    fig.update_layout(**layout_kwargs)
+    return fig
 
 
 @st.cache_data(show_spinner=False)
@@ -128,12 +371,7 @@ def main() -> None:
         page_icon=":bar_chart:",
         layout="wide",
     )
-
-    st.title("CECL (ASC 326) & IFRS 9 Macroeconomic Stress Testing Engine")
-    st.caption(
-        "Institutional Provisioning, SICR Stage Migration, ACL Roll-Forward, "
-        "and P&L / CET1 Capital Sensitivity Simulator"
-    )
+    st.markdown(CARP_CSS, unsafe_allow_html=True)
 
     with st.sidebar:
         st.header("Portfolio & Horizon")
@@ -196,6 +434,48 @@ def main() -> None:
     ttc_row = acl_sum.loc["ttc_baseline"]
     sev_exec = exec_sum.loc["severe"]
 
+    sev_trough_cet1 = float(sev_exec["trough_cet1_cecl_pct"])
+    if sev_trough_cet1 >= 8.5:
+        cet1_badge_cls = "carp-badge-pass"
+        cet1_badge_txt = f"SEVERE CET1 BUFFER PASS ({sev_trough_cet1:.2f}%)"
+    elif sev_trough_cet1 >= 7.0:
+        cet1_badge_cls = "carp-badge-warn"
+        cet1_badge_txt = f"SEVERE CET1 WATCH ({sev_trough_cet1:.2f}%)"
+    else:
+        cet1_badge_cls = "carp-badge-breach"
+        cet1_badge_txt = f"SEVERE CET1 BREACH < 7.0% ({sev_trough_cet1:.2f}%)"
+
+    migrated_pct = float(w_row["migrated_1_to_2_share_pct"])
+    sicr_badge_cls = "carp-badge-warn" if migrated_pct >= 15.0 else "carp-badge-pass"
+
+    st.markdown(
+        f"""
+        <div class="carp-banner">
+            <div class="carp-banner-title">
+                CECL (ASC 326) &amp; IFRS 9 Macroeconomic Stress Testing Engine
+            </div>
+            <div class="carp-banner-sub">
+                Institutional Provisioning, SICR Stage Migration, ACL Roll-Forward,
+                and P&amp;L / CET1 Capital Sensitivity Simulator
+            </div>
+            <div class="carp-badge-row">
+                <span class="carp-badge {cet1_badge_cls}">{cet1_badge_txt}</span>
+                <span class="carp-badge {sicr_badge_cls}">
+                    WEIGHTED SICR S1-&gt;S2: {migrated_pct:.1f}% BAL.
+                </span>
+                <span class="carp-badge carp-badge-info">
+                    PORTFOLIO: {_fmt_millions(float(w_row["total_balance"]))} ({n_loans:,} LOANS)
+                </span>
+                <span class="carp-badge carp-badge-neutral">
+                    WEIGHTS: {weights.base * 100:.0f}% / {weights.adverse * 100:.0f}% /
+                    {weights.severe * 100:.0f}%
+                </span>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
     # Executive KPI Strip
     k1, k2, k3, k4, k5 = st.columns(5)
     k1.metric(
@@ -221,12 +501,12 @@ def main() -> None:
     k4.metric(
         "IFRS 9 SICR Cliff Effect",
         _fmt_millions(float(w_row["ifrs9_cliff_impact"])),
-        delta=f"{float(w_row['migrated_1_to_2_share_pct']):.1f}% bal. S1->S2",
+        delta=f"{migrated_pct:.1f}% bal. S1->S2",
         delta_color="inverse",
     )
     k5.metric(
         "Severe Trough CET1 (CECL)",
-        f"{float(sev_exec['trough_cet1_cecl_pct']):.2f}%",
+        f"{sev_trough_cet1:.2f}%",
         delta=f"{float(sev_exec['max_cet1_drawdown_cecl_bps']):+.0f} bps vs start",
         delta_color="normal",
     )
@@ -260,11 +540,17 @@ def main() -> None:
                 y="ecl",
                 color="regime",
                 barmode="group",
-                color_discrete_sequence=["#1d4ed8", "#0d9488"],
+                color_discrete_sequence=[CARP_PALETTE["red"], CARP_PALETTE["sky_blue"]],
                 labels={"ecl": "Expected Credit Loss ($)", "scenario": "Scenario"},
             )
-            fig_comp.update_layout(height=380, legend_title_text="Accounting Standard")
-            st.plotly_chart(fig_comp, width="stretch")
+            _apply_carp_layout(
+                fig_comp,
+                height=380,
+                xaxis_title="Scenario",
+                yaxis_title="Expected Credit Loss ($)",
+                legend_title="Accounting Standard",
+            )
+            st.plotly_chart(fig_comp, width="stretch", theme=None)
 
         with col_b:
             st.subheader("Weighted ECL Bridge: TTC -> IFRS 9 Cliff -> CECL")
@@ -292,12 +578,20 @@ def main() -> None:
                     y=wf_vals,
                     text=[_fmt_millions(v) for v in wf_vals],
                     textposition="outside",
-                    increasing={"marker": {"color": "#dc2626"}},
-                    totals={"marker": {"color": "#1d4ed8"}},
+                    textfont={"color": CARP_PALETTE["text_primary"]},
+                    connector={"line": {"color": CARP_PALETTE["muted_surface"], "width": 1.2}},
+                    increasing={"marker": {"color": CARP_PALETTE["red"]}},
+                    decreasing={"marker": {"color": CARP_PALETTE["green"]}},
+                    totals={
+                        "marker": {
+                            "color": CARP_PALETTE["navy"],
+                            "line": {"color": CARP_PALETTE["sky_blue"], "width": 1.5},
+                        }
+                    },
                 )
             )
-            fig_wf.update_layout(height=380, yaxis_title="Reserve Amount ($)")
-            st.plotly_chart(fig_wf, width="stretch")
+            _apply_carp_layout(fig_wf, height=380, yaxis_title="Reserve Amount ($)")
+            st.plotly_chart(fig_wf, width="stretch", theme=None)
 
         st.subheader("Weighted Segment Attribution Breakdown")
         seg_w = res.acl_engine_result.segment_attribution.loc[
@@ -320,10 +614,17 @@ def main() -> None:
                 y=metric_col,
                 color="scenario",
                 color_discrete_map=SCENARIO_COLORS,
-                title=title_txt,
             )
-            fig_m.update_layout(height=300, xaxis_title="", yaxis_title="%", legend_title="")
-            col_slot.plotly_chart(fig_m, width="stretch")
+            fig_m.update_traces(line={"width": 2.6})
+            _apply_carp_layout(
+                fig_m,
+                height=310,
+                title=title_txt,
+                xaxis_title="",
+                yaxis_title="%",
+                legend_title="",
+            )
+            col_slot.plotly_chart(fig_m, width="stretch", theme=None)
 
         s1_col, s2_col = st.columns(2)
         with s1_col:
@@ -338,15 +639,17 @@ def main() -> None:
                 y="balance_share_pct",
                 color="Stage",
                 barmode="stack",
-                color_discrete_map={
-                    "Stage 1": "#16a34a",
-                    "Stage 2": "#f59e0b",
-                    "Stage 3": "#dc2626",
-                },
+                color_discrete_map=STAGE_COLORS,
                 labels={"balance_share_pct": "Portfolio Balance Share (%)"},
             )
-            fig_stg.update_layout(height=360)
-            st.plotly_chart(fig_stg, width="stretch")
+            _apply_carp_layout(
+                fig_stg,
+                height=360,
+                xaxis_title="Scenario",
+                yaxis_title="Portfolio Balance Share (%)",
+                legend_title="IFRS 9 Stage",
+            )
+            st.plotly_chart(fig_stg, width="stretch", theme=None)
 
         with s2_col:
             st.subheader("Markov Stage Migration Path (Quarterly Forecast)")
@@ -392,15 +695,17 @@ def main() -> None:
                 x="quarter",
                 y="Share",
                 color="Stage",
-                color_discrete_map={
-                    "Stage 1": "#16a34a",
-                    "Stage 2": "#f59e0b",
-                    "Stage 3": "#dc2626",
-                },
+                color_discrete_map=STAGE_COLORS,
                 labels={"Share": "Balance Share (%)"},
             )
-            fig_dist.update_layout(height=300, xaxis_title="")
-            st.plotly_chart(fig_dist, width="stretch")
+            _apply_carp_layout(
+                fig_dist,
+                height=300,
+                xaxis_title="",
+                yaxis_title="Balance Share (%)",
+                legend_title="IFRS 9 Stage",
+            )
+            st.plotly_chart(fig_dist, width="stretch", theme=None)
 
     with tab3:
         st.subheader("Quarterly Allowance for Credit Losses (ACL) Roll-Forward")
@@ -429,7 +734,7 @@ def main() -> None:
                     x=pnl_view["quarter"],
                     y=pnl_view["ppnr"],
                     name="PPNR",
-                    marker_color="#2563eb",
+                    marker_color=CARP_PALETTE["green"],
                 )
             )
             fig_pnl.add_trace(
@@ -437,7 +742,7 @@ def main() -> None:
                     x=pnl_view["quarter"],
                     y=pnl_view["provision_cecl"],
                     name="CECL Provision",
-                    marker_color="#dc2626",
+                    marker_color=CARP_PALETTE["red"],
                 )
             )
             fig_pnl.add_trace(
@@ -445,11 +750,12 @@ def main() -> None:
                     x=pnl_view["quarter"],
                     y=pnl_view["provision_ifrs9"],
                     name="IFRS 9 Provision",
-                    marker_color="#d97706",
+                    marker_color=CARP_PALETTE["sky_blue"],
                 )
             )
-            fig_pnl.update_layout(barmode="group", height=360, yaxis_title="USD ($)")
-            st.plotly_chart(fig_pnl, width="stretch")
+            fig_pnl.update_layout(barmode="group")
+            _apply_carp_layout(fig_pnl, height=360, yaxis_title="USD ($)")
+            st.plotly_chart(fig_pnl, width="stretch", theme=None)
 
         with p2:
             st.subheader(f"CET1 Capital Ratio Trajectory ({rf_scen.upper()})")
@@ -460,7 +766,7 @@ def main() -> None:
                     y=pnl_view["cet1_ratio_cecl_pct"],
                     mode="lines+markers",
                     name="CET1 Ratio (CECL)",
-                    line={"color": "#1d4ed8", "width": 3},
+                    line={"color": CARP_PALETTE["red"], "width": 3},
                 )
             )
             fig_cet1.add_trace(
@@ -469,17 +775,18 @@ def main() -> None:
                     y=pnl_view["cet1_ratio_ifrs9_pct"],
                     mode="lines+markers",
                     name="CET1 Ratio (IFRS 9)",
-                    line={"color": "#0d9488", "width": 3, "dash": "dash"},
+                    line={"color": CARP_PALETTE["sky_blue"], "width": 3, "dash": "dash"},
                 )
             )
             fig_cet1.add_hline(
                 y=7.0,
-                line_dash="dot",
-                line_color="#dc2626",
+                line_dash="dash",
+                line_color=CARP_PALETTE["bright_red"],
                 annotation_text="7.0% Basel III Min + CCB",
+                annotation_font_color=CARP_PALETTE["bright_red"],
             )
-            fig_cet1.update_layout(height=360, yaxis_title="CET1 Ratio (%)")
-            st.plotly_chart(fig_cet1, width="stretch")
+            _apply_carp_layout(fig_cet1, height=360, yaxis_title="CET1 Ratio (%)")
+            st.plotly_chart(fig_cet1, width="stretch", theme=None)
 
         st.subheader("Cumulative Multi-Quarter P&L and Capital Executive Summary")
         st.dataframe(res.executive_summary, width="stretch", hide_index=True)
