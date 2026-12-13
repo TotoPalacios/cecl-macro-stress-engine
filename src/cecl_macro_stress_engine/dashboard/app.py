@@ -65,12 +65,75 @@ CARP_PALETTE: dict[str, str] = {
     "sky_blue": "#74ACDF",                  # Sky Blue (Info / IFRS 9 / Weighted)
 }
 
+# Global Display Label Mappings (zero raw snake_case in UI)
+SCENARIO_LABELS: dict[str, str] = {
+    "ttc_baseline": "TTC Baseline",
+    "base": "Base",
+    "adverse": "Adverse",
+    "severe": "Severe",
+    "weighted": "Weighted",
+}
+
+SEGMENT_LABELS: dict[str, str] = {
+    "consumer_unsecured": "Consumer Unsecured",
+    "auto": "Auto",
+    "sme_commercial": "SME Commercial",
+}
+
+TARGET_LABELS: dict[str, str] = {
+    "pd": "PD",
+    "lgd": "LGD",
+    "cure": "Cure",
+}
+
+TARGET_LONG_LABELS: dict[str, str] = {
+    "pd": "Quarterly Default Rate (PD)",
+    "lgd": "Realized Loss Given Default (LGD)",
+    "cure": "Stage 2 -> 1 Cure Rate",
+}
+
+REGIME_LABELS: dict[str, str] = {
+    "cecl": "US GAAP CECL",
+    "ifrs9": "IFRS 9",
+}
+
+FEATURE_LABELS: dict[str, str] = {
+    "unemployment_rate": "Unemployment Rate",
+    "fed_funds_rate": "Fed Funds Rate",
+    "cpi_yoy": "CPI Inflation YoY",
+}
+
+
+def _format_scenario_label(value: str) -> str:
+    return SCENARIO_LABELS.get(str(value), str(value).replace("_", " ").title())
+
+
+def _format_segment_label(value: str) -> str:
+    return SEGMENT_LABELS.get(str(value), str(value).replace("_", " ").title())
+
+
+def _format_target_label(value: str) -> str:
+    return TARGET_LABELS.get(str(value), str(value).upper())
+
+
+def _format_regime_label(value: str) -> str:
+    return REGIME_LABELS.get(str(value), str(value).upper())
+
+
+def _format_feature_label(value: str) -> str:
+    return FEATURE_LABELS.get(str(value), str(value).replace("_", " ").title())
+
+
 SCENARIO_COLORS: dict[str, str] = {
     "ttc_baseline": CARP_PALETTE["text_muted"],
     "base": CARP_PALETTE["green"],
     "adverse": CARP_PALETTE["yellow"],
     "severe": CARP_PALETTE["red"],
     "weighted": CARP_PALETTE["sky_blue"],
+}
+
+SCENARIO_DISPLAY_COLORS: dict[str, str] = {
+    _format_scenario_label(k): v for k, v in SCENARIO_COLORS.items()
 }
 
 STAGE_COLORS: dict[str, str] = {
@@ -259,13 +322,13 @@ def _apply_carp_layout(
     yaxis_title: str | None = None,
     legend_title: str | None = None,
 ) -> go.Figure:
-    """Apply unified CARP Dark Mode layout styling to any Plotly figure."""
+    """Apply unified CARP Dark Mode layout styling with generous margins and automargin."""
     layout_kwargs: dict[str, object] = {
         "height": height,
         "paper_bgcolor": "rgba(0,0,0,0)",
         "plot_bgcolor": CARP_PALETTE["surface"],
         "font": {"color": CARP_PALETTE["text_primary"]},
-        "margin": {"l": 48, "r": 24, "t": 48 if title else 24, "b": 52},
+        "margin": {"l": 55, "r": 40, "t": 54 if title else 40, "b": 55},
         "xaxis": {
             "gridcolor": CARP_PALETTE["border"],
             "linecolor": CARP_PALETTE["border"],
@@ -308,6 +371,8 @@ def _apply_carp_layout(
         layout_kwargs["legend"]["title"] = {"text": legend_title}  # type: ignore[index]
 
     fig.update_layout(**layout_kwargs)
+    fig.update_xaxes(automargin=True)
+    fig.update_yaxes(automargin=True)
     return fig
 
 
@@ -347,6 +412,296 @@ def _apply_quarterly_xaxis(
         automargin=True,
     )
     return fig
+
+
+def _render_segment_attribution_table(seg_df: pd.DataFrame) -> None:
+    """Format and render the Weighted Segment Attribution DataFrame."""
+    display = seg_df.copy()
+    display["segment"] = display["segment"].map(_format_segment_label)
+    cols = [
+        "segment",
+        "loan_count",
+        "total_balance",
+        "balance_share_pct",
+        "ttc_cecl_ecl",
+        "macro_stress_impact_cecl",
+        "cecl_ecl",
+        "cecl_coverage_pct",
+        "macro_param_impact_ifrs9",
+        "ifrs9_cliff_impact",
+        "ifrs9_ecl",
+        "ifrs9_coverage_pct",
+        "cecl_vs_ifrs9_gap",
+    ]
+    st.dataframe(
+        display[cols],
+        width="stretch",
+        hide_index=True,
+        column_config={
+            "segment": st.column_config.TextColumn("Segment"),
+            "loan_count": st.column_config.NumberColumn("Loans", format="%,d"),
+            "total_balance": st.column_config.NumberColumn("Drawn Balance", format="$%,.0f"),
+            "balance_share_pct": st.column_config.NumberColumn("Balance Share", format="%.2f%%"),
+            "ttc_cecl_ecl": st.column_config.NumberColumn("TTC CECL ECL", format="$%,.0f"),
+            "macro_stress_impact_cecl": st.column_config.NumberColumn(
+                "CECL Macro Impact", format="$%,.0f"
+            ),
+            "cecl_ecl": st.column_config.NumberColumn("Weighted CECL ECL", format="$%,.0f"),
+            "cecl_coverage_pct": st.column_config.NumberColumn("CECL Coverage", format="%.2f%%"),
+            "macro_param_impact_ifrs9": st.column_config.NumberColumn(
+                "IFRS 9 Macro Impact", format="$%,.0f"
+            ),
+            "ifrs9_cliff_impact": st.column_config.NumberColumn(
+                "IFRS 9 SICR Cliff", format="$%,.0f"
+            ),
+            "ifrs9_ecl": st.column_config.NumberColumn("Weighted IFRS 9 ECL", format="$%,.0f"),
+            "ifrs9_coverage_pct": st.column_config.NumberColumn(
+                "IFRS 9 Coverage", format="%.2f%%"
+            ),
+            "cecl_vs_ifrs9_gap": st.column_config.NumberColumn(
+                "CECL - IFRS 9 Gap", format="$%,.0f"
+            ),
+        },
+    )
+
+
+def _render_acl_rollforward_table(rf_df: pd.DataFrame) -> None:
+    """Format and render the Quarterly ACL Roll-Forward DataFrame."""
+    cols = [
+        "quarter",
+        "ending_portfolio_balance",
+        "beginning_acl",
+        "provision_expense",
+        "gross_charge_offs",
+        "recoveries",
+        "net_charge_offs",
+        "reserve_build_release",
+        "ending_acl",
+        "ending_acl_coverage_pct",
+        "annualized_nco_rate_pct",
+    ]
+    st.dataframe(
+        rf_df[cols],
+        width="stretch",
+        hide_index=True,
+        column_config={
+            "quarter": st.column_config.TextColumn("Quarter"),
+            "ending_portfolio_balance": st.column_config.NumberColumn(
+                "Ending Balance", format="$%,.0f"
+            ),
+            "beginning_acl": st.column_config.NumberColumn("Beginning ACL", format="$%,.0f"),
+            "provision_expense": st.column_config.NumberColumn(
+                "Provision Expense", format="$%,.0f"
+            ),
+            "gross_charge_offs": st.column_config.NumberColumn(
+                "Gross Charge-Offs", format="$%,.0f"
+            ),
+            "recoveries": st.column_config.NumberColumn("Recoveries", format="$%,.0f"),
+            "net_charge_offs": st.column_config.NumberColumn("Net Charge-Offs", format="$%,.0f"),
+            "reserve_build_release": st.column_config.NumberColumn(
+                "Reserve Build / (Release)", format="$%,.0f"
+            ),
+            "ending_acl": st.column_config.NumberColumn("Ending ACL", format="$%,.0f"),
+            "ending_acl_coverage_pct": st.column_config.NumberColumn(
+                "Coverage (%)", format="%.2f%%"
+            ),
+            "annualized_nco_rate_pct": st.column_config.NumberColumn(
+                "Ann. NCO Rate (%)", format="%.2f%%"
+            ),
+        },
+    )
+
+
+def _render_executive_pnl_table(exec_df: pd.DataFrame) -> None:
+    """Format and render the Cumulative P&L and Capital Executive Summary table."""
+    display = exec_df.copy()
+    display["scenario"] = display["scenario"].map(_format_scenario_label)
+    cols = [
+        "scenario",
+        "horizon_quarters",
+        "cum_nii",
+        "avg_nim_pct",
+        "cum_non_accrual_drag",
+        "cum_ppnr",
+        "cum_nco",
+        "q1_provision_cecl",
+        "q1_provision_ifrs9",
+        "cum_provision_cecl",
+        "cum_provision_ifrs9",
+        "cum_pre_tax_cecl",
+        "cum_pre_tax_ifrs9",
+        "avg_roa_cecl_pct",
+        "avg_roa_ifrs9_pct",
+        "trough_cet1_cecl_pct",
+        "trough_cet1_ifrs9_pct",
+        "max_cet1_drawdown_cecl_bps",
+        "max_cet1_drawdown_ifrs9_bps",
+    ]
+    st.dataframe(
+        display[cols],
+        width="stretch",
+        hide_index=True,
+        column_config={
+            "scenario": st.column_config.TextColumn("Scenario"),
+            "horizon_quarters": st.column_config.NumberColumn("Quarters", format="%,d"),
+            "cum_nii": st.column_config.NumberColumn("Net Interest Income", format="$%,.0f"),
+            "avg_nim_pct": st.column_config.NumberColumn("Avg. NIM (%)", format="%.2f%%"),
+            "cum_non_accrual_drag": st.column_config.NumberColumn(
+                "Non-Accrual Drag", format="$%,.0f"
+            ),
+            "cum_ppnr": st.column_config.NumberColumn("Cum. PPNR", format="$%,.0f"),
+            "cum_nco": st.column_config.NumberColumn("Cum. Net Charge-Offs", format="$%,.0f"),
+            "q1_provision_cecl": st.column_config.NumberColumn("Q1 Prov. (CECL)", format="$%,.0f"),
+            "q1_provision_ifrs9": st.column_config.NumberColumn(
+                "Q1 Prov. (IFRS 9)", format="$%,.0f"
+            ),
+            "cum_provision_cecl": st.column_config.NumberColumn(
+                "Cum. Prov. (CECL)", format="$%,.0f"
+            ),
+            "cum_provision_ifrs9": st.column_config.NumberColumn(
+                "Cum. Prov. (IFRS 9)", format="$%,.0f"
+            ),
+            "cum_pre_tax_cecl": st.column_config.NumberColumn(
+                "Pre-Tax Income (CECL)", format="$%,.0f"
+            ),
+            "cum_pre_tax_ifrs9": st.column_config.NumberColumn(
+                "Pre-Tax Income (IFRS 9)", format="$%,.0f"
+            ),
+            "avg_roa_cecl_pct": st.column_config.NumberColumn(
+                "Avg. ROA CECL (%)", format="%.2f%%"
+            ),
+            "avg_roa_ifrs9_pct": st.column_config.NumberColumn(
+                "Avg. ROA IFRS 9 (%)", format="%.2f%%"
+            ),
+            "trough_cet1_cecl_pct": st.column_config.NumberColumn(
+                "Trough CET1 CECL (%)", format="%.2f%%"
+            ),
+            "trough_cet1_ifrs9_pct": st.column_config.NumberColumn(
+                "Trough CET1 IFRS 9 (%)", format="%.2f%%"
+            ),
+            "max_cet1_drawdown_cecl_bps": st.column_config.NumberColumn(
+                "Max Drawdown CECL (bps)", format="%.1f"
+            ),
+            "max_cet1_drawdown_ifrs9_bps": st.column_config.NumberColumn(
+                "Max Drawdown IFRS 9 (bps)", format="%.1f"
+            ),
+        },
+    )
+
+
+def _render_validation_scorecard_table(scorecard_df: pd.DataFrame) -> None:
+    """Format and render the SR 11-7 Model Validation Scorecard table."""
+    display = scorecard_df.copy()
+    display["segment"] = display["segment"].map(_format_segment_label)
+    display["target"] = display["target"].map(_format_target_label)
+    display["is_rmse_pct"] = display["is_rmse"] * 100.0
+    display["oot_rmse_pct"] = display["oot_rmse"] * 100.0
+    display["oot_mae_pct"] = display["oot_mae"] * 100.0
+
+    cols = [
+        "segment",
+        "target",
+        "train_r_squared",
+        "is_rmse_pct",
+        "oot_rmse_pct",
+        "oot_mae_pct",
+        "oot_mape_pct",
+        "oot_directional_acc_pct",
+        "durbin_watson",
+        "max_vif",
+        "jb_pvalue",
+        "bp_pvalue",
+        "rag_status",
+        "governance_notes",
+    ]
+    st.dataframe(
+        display[cols],
+        width="stretch",
+        hide_index=True,
+        column_config={
+            "segment": st.column_config.TextColumn("Segment"),
+            "target": st.column_config.TextColumn("Target"),
+            "train_r_squared": st.column_config.NumberColumn("Train R-Squared", format="%.3f"),
+            "is_rmse_pct": st.column_config.NumberColumn("IS RMSE (%)", format="%.3f%%"),
+            "oot_rmse_pct": st.column_config.NumberColumn("OOT RMSE (%)", format="%.3f%%"),
+            "oot_mae_pct": st.column_config.NumberColumn("OOT MAE (%)", format="%.3f%%"),
+            "oot_mape_pct": st.column_config.NumberColumn("OOT MAPE (%)", format="%.2f%%"),
+            "oot_directional_acc_pct": st.column_config.NumberColumn(
+                "Directional Acc. (%)", format="%.1f%%"
+            ),
+            "durbin_watson": st.column_config.NumberColumn("Durbin-Watson", format="%.3f"),
+            "max_vif": st.column_config.NumberColumn("Max VIF", format="%.3f"),
+            "jb_pvalue": st.column_config.NumberColumn("Jarque-Bera p-val", format="%.3f"),
+            "bp_pvalue": st.column_config.NumberColumn("Breusch-Pagan p-val", format="%.3f"),
+            "rag_status": st.column_config.TextColumn("SR 11-7 Status"),
+            "governance_notes": st.column_config.TextColumn("Governance Notes"),
+        },
+    )
+
+
+def _render_tornado_table(tornado_df: pd.DataFrame, *, is_currency: bool) -> None:
+    """Format and render a Tornado sensitivity DataFrame with clean Title Case columns."""
+    val_fmt = "$%.2fM" if is_currency else "%.2f%%"
+    delta_fmt = "$%+.2fM" if is_currency else "%+.2f pp"
+    unit_lbl = "($M)" if is_currency else "(%)"
+    delta_lbl = "($M)" if is_currency else "(pp)"
+
+    st.dataframe(
+        tornado_df,
+        width="stretch",
+        hide_index=True,
+        column_config={
+            "driver": st.column_config.TextColumn("Risk Driver"),
+            "low_shock_label": st.column_config.TextColumn("Low Shock"),
+            "high_shock_label": st.column_config.TextColumn("High Shock"),
+            "base_value": st.column_config.NumberColumn(f"Base {unit_lbl}", format=val_fmt),
+            "low_value": st.column_config.NumberColumn(f"Low Shock {unit_lbl}", format=val_fmt),
+            "high_value": st.column_config.NumberColumn(f"High Shock {unit_lbl}", format=val_fmt),
+            "low_delta": st.column_config.NumberColumn(f"Low Delta {delta_lbl}", format=delta_fmt),
+            "high_delta": st.column_config.NumberColumn(
+                f"High Delta {delta_lbl}", format=delta_fmt
+            ),
+            "swing": st.column_config.NumberColumn(f"Total Swing {delta_lbl}", format=val_fmt),
+            "swing_bps": st.column_config.NumberColumn("Swing (bps)", format="%.1f"),
+        },
+    )
+
+
+def _render_satellite_diagnostics_table(diag_df: pd.DataFrame) -> None:
+    """Format and render full-sample statsmodels satellite diagnostics."""
+    display = diag_df.copy()
+    display["segment"] = display["segment"].map(_format_segment_label)
+    display["target"] = display["target"].map(_format_target_label)
+    display["baseline_rate_pct"] = display["baseline_rate"] * 100.0
+    cols = [
+        "segment",
+        "target",
+        "n_obs",
+        "r_squared",
+        "adj_r_squared",
+        "aic",
+        "baseline_rate_pct",
+        "unemployment_coef",
+        "unemployment_pval",
+    ]
+    st.dataframe(
+        display[cols],
+        width="stretch",
+        hide_index=True,
+        column_config={
+            "segment": st.column_config.TextColumn("Segment"),
+            "target": st.column_config.TextColumn("Target"),
+            "n_obs": st.column_config.NumberColumn("Quarters", format="%,d"),
+            "r_squared": st.column_config.NumberColumn("R-Squared", format="%.3f"),
+            "adj_r_squared": st.column_config.NumberColumn("Adj. R-Squared", format="%.3f"),
+            "aic": st.column_config.NumberColumn("AIC", format="%.2f"),
+            "baseline_rate_pct": st.column_config.NumberColumn(
+                "Neutral Rate (%)", format="%.2f%%"
+            ),
+            "unemployment_coef": st.column_config.NumberColumn("Unemp. Logit Beta", format="%.3f"),
+            "unemployment_pval": st.column_config.NumberColumn("Unemp. p-val", format="%.3f"),
+        },
+    )
 
 
 @st.cache_data(show_spinner=False)
@@ -491,7 +846,6 @@ def _build_tornado_figure(
     high_color: str,
 ) -> go.Figure:
     """Build a CARP-styled horizontal Tornado sensitivity chart sorted by total swing."""
-    # Reverse order so the highest-swing driver renders at the top of the horizontal chart.
     ordered = tornado_df.iloc[::-1].reset_index(drop=True)
     fig = go.Figure()
     fig.add_trace(
@@ -528,7 +882,7 @@ def _build_tornado_figure(
     fig.update_layout(barmode="overlay")
     _apply_carp_layout(
         fig,
-        height=370,
+        height=380,
         title=title,
         xaxis_title=xaxis_title,
         yaxis_title="",
@@ -704,36 +1058,41 @@ def main() -> None:
                 var_name="regime",
                 value_name="ecl",
             )
-            comp_df["regime"] = comp_df["regime"].map(
+            comp_df["Scenario"] = comp_df["scenario"].map(_format_scenario_label)
+            comp_df["Accounting Standard"] = comp_df["regime"].map(
                 {"cecl_ecl": "US GAAP CECL (Lifetime)", "ifrs9_ecl": "IFRS 9 (12m / Lifetime)"}
             )
             fig_comp = px.bar(
                 comp_df,
-                x="scenario",
+                x="Scenario",
                 y="ecl",
-                color="regime",
+                color="Accounting Standard",
                 barmode="group",
                 color_discrete_sequence=[CARP_PALETTE["red"], CARP_PALETTE["sky_blue"]],
-                labels={"ecl": "Expected Credit Loss ($)", "scenario": "Scenario"},
+                labels={"ecl": "Expected Credit Loss ($)"},
+            )
+            fig_comp.update_traces(
+                hovertemplate="<b>%{x}</b><br>%{fullData.name}: $%{y:,.0f}<extra></extra>"
             )
             _apply_carp_layout(
                 fig_comp,
-                height=380,
+                height=390,
                 xaxis_title="Scenario",
                 yaxis_title="Expected Credit Loss ($)",
                 legend_title="Accounting Standard",
             )
+            fig_comp.update_xaxes(tickangle=0)
             st.plotly_chart(fig_comp, width="stretch", theme=None)
 
         with col_b:
             st.subheader("Weighted ECL Bridge: TTC -> IFRS 9 Cliff -> CECL")
             wf_labels = [
-                "TTC IFRS 9",
-                "Macro Param Shock",
-                "IFRS 9 SICR Cliff",
-                "Weighted IFRS 9",
-                "Stage 1 Lifetime Gap",
-                "Weighted CECL",
+                "TTC<br>IFRS 9",
+                "Macro Param<br>Shock",
+                "IFRS 9<br>SICR Cliff",
+                "Weighted<br>IFRS 9",
+                "Stage 1<br>Lifetime Gap",
+                "Weighted<br>CECL",
             ]
             wf_measures = ["absolute", "relative", "relative", "total", "relative", "total"]
             wf_vals = [
@@ -751,6 +1110,7 @@ def main() -> None:
                     y=wf_vals,
                     text=[_fmt_millions(v) for v in wf_vals],
                     textposition="outside",
+                    cliponaxis=False,
                     textfont={"color": CARP_PALETTE["text_primary"]},
                     connector={"line": {"color": CARP_PALETTE["muted_surface"], "width": 1.2}},
                     increasing={"marker": {"color": CARP_PALETTE["red"]}},
@@ -761,20 +1121,25 @@ def main() -> None:
                             "line": {"color": CARP_PALETTE["sky_blue"], "width": 1.5},
                         }
                     },
+                    hovertemplate="<b>%{x}</b><br>$%{y:,.0f}<extra></extra>",
                 )
             )
-            _apply_carp_layout(fig_wf, height=380, yaxis_title="Reserve Amount ($)")
+            _apply_carp_layout(fig_wf, height=390, yaxis_title="Reserve Amount ($)")
+            fig_wf.update_layout(margin={"l": 60, "r": 40, "t": 46, "b": 62})
+            fig_wf.update_xaxes(tickangle=0)
             st.plotly_chart(fig_wf, width="stretch", theme=None)
 
         st.subheader("Weighted Segment Attribution Breakdown")
         seg_w = res.acl_engine_result.segment_attribution.loc[
             res.acl_engine_result.segment_attribution["scenario"] == "weighted"
         ]
-        st.dataframe(seg_w, width="stretch", hide_index=True)
+        _render_segment_attribution_table(seg_w)
 
     with tab2:
         st.subheader("Multi-Quarter Macroeconomic Scenario Trajectories")
         combined_macro = pd.concat(list(scenarios.values()), ignore_index=True)
+        combined_macro["Scenario"] = combined_macro["scenario"].map(_format_scenario_label)
+
         m1, m2, m3 = st.columns(3)
         for col_slot, metric_col, title_txt in (
             (m1, "unemployment_rate", "Unemployment Rate (%)"),
@@ -785,8 +1150,8 @@ def main() -> None:
                 combined_macro,
                 x="quarter",
                 y=metric_col,
-                color="scenario",
-                color_discrete_map=SCENARIO_COLORS,
+                color="Scenario",
+                color_discrete_map=SCENARIO_DISPLAY_COLORS,
             )
             fig_m.update_traces(
                 line={"width": 2.6},
@@ -794,14 +1159,14 @@ def main() -> None:
             )
             _apply_carp_layout(
                 fig_m,
-                height=330,
+                height=340,
                 title=title_txt,
                 xaxis_title="",
                 yaxis_title="%",
                 legend_title="",
             )
             fig_m.update_layout(
-                margin={"l": 48, "r": 16, "t": 68, "b": 48},
+                margin={"l": 55, "r": 28, "t": 72, "b": 55},
                 legend={
                     "orientation": "h",
                     "yanchor": "bottom",
@@ -824,23 +1189,28 @@ def main() -> None:
             stg_df = res.acl_engine_result.stage_attribution.loc[
                 res.acl_engine_result.stage_attribution["scenario"].isin(VALID_SCENARIOS)
             ].copy()
+            stg_df["Scenario"] = stg_df["scenario"].map(_format_scenario_label)
             stg_df["Stage"] = "Stage " + stg_df["stressed_stage"].astype(str)
             fig_stg = px.bar(
                 stg_df,
-                x="scenario",
+                x="Scenario",
                 y="balance_share_pct",
                 color="Stage",
                 barmode="stack",
                 color_discrete_map=STAGE_COLORS,
                 labels={"balance_share_pct": "Portfolio Balance Share (%)"},
             )
+            fig_stg.update_traces(
+                hovertemplate="<b>%{x}</b><br>%{fullData.name}: %{y:.2f}%<extra></extra>"
+            )
             _apply_carp_layout(
                 fig_stg,
-                height=360,
+                height=370,
                 xaxis_title="Scenario",
                 yaxis_title="Portfolio Balance Share (%)",
                 legend_title="IFRS 9 Stage",
             )
+            fig_stg.update_xaxes(tickangle=0)
             st.plotly_chart(fig_stg, width="stretch", theme=None)
 
         with s2_col:
@@ -850,8 +1220,14 @@ def main() -> None:
                 "Migration Scenario",
                 options=list(VALID_SCENARIOS),
                 index=2,
+                format_func=_format_scenario_label,
             )
-            sel_seg = c_sg.selectbox("Segment", options=list(VALID_SEGMENTS), index=0)
+            sel_seg = c_sg.selectbox(
+                "Segment",
+                options=list(VALID_SEGMENTS),
+                index=0,
+                format_func=_format_segment_label,
+            )
 
             seg_loans = loans.loc[loans["segment"] == sel_seg]
             seg_bal = float(seg_loans["current_balance"].sum())
@@ -890,9 +1266,12 @@ def main() -> None:
                 color_discrete_map=STAGE_COLORS,
                 labels={"Share": "Balance Share (%)"},
             )
+            fig_dist.update_traces(
+                hovertemplate="<b>%{x}</b><br>%{fullData.name}: %{y:.2f}%<extra></extra>"
+            )
             _apply_carp_layout(
                 fig_dist,
-                height=310,
+                height=320,
                 xaxis_title="",
                 yaxis_title="Balance Share (%)",
                 legend_title="IFRS 9 Stage",
@@ -912,20 +1291,27 @@ def main() -> None:
             "Roll-Forward Scenario",
             options=["weighted", "base", "adverse", "severe"],
             index=0,
+            format_func=_format_scenario_label,
         )
-        rf_regime = f2.selectbox("Accounting Standard", options=["cecl", "ifrs9"], index=0)
+        rf_regime = f2.selectbox(
+            "Accounting Standard",
+            options=["cecl", "ifrs9"],
+            index=0,
+            format_func=_format_regime_label,
+        )
 
         rf_view = res.acl_rollforward.loc[
             (res.acl_rollforward["scenario"] == rf_scen)
             & (res.acl_rollforward["regime"] == rf_regime)
         ]
-        st.dataframe(rf_view, width="stretch", hide_index=True)
+        _render_acl_rollforward_table(rf_view)
 
         p1, p2 = st.columns(2)
         pnl_view = res.pnl_schedule.loc[res.pnl_schedule["scenario"] == rf_scen]
+        rf_scen_lbl = _format_scenario_label(rf_scen)
 
         with p1:
-            st.subheader(f"Quarterly PPNR vs. Credit Provisions ({rf_scen.upper()})")
+            st.subheader(f"Quarterly PPNR vs. Credit Provisions ({rf_scen_lbl})")
             fig_pnl = go.Figure()
             fig_pnl.add_trace(
                 go.Bar(
@@ -933,6 +1319,7 @@ def main() -> None:
                     y=pnl_view["ppnr"],
                     name="PPNR",
                     marker_color=CARP_PALETTE["green"],
+                    hovertemplate="<b>%{x}</b><br>PPNR: $%{y:,.0f}<extra></extra>",
                 )
             )
             fig_pnl.add_trace(
@@ -941,6 +1328,7 @@ def main() -> None:
                     y=pnl_view["provision_cecl"],
                     name="CECL Provision",
                     marker_color=CARP_PALETTE["red"],
+                    hovertemplate="<b>%{x}</b><br>CECL Provision: $%{y:,.0f}<extra></extra>",
                 )
             )
             fig_pnl.add_trace(
@@ -949,10 +1337,11 @@ def main() -> None:
                     y=pnl_view["provision_ifrs9"],
                     name="IFRS 9 Provision",
                     marker_color=CARP_PALETTE["sky_blue"],
+                    hovertemplate="<b>%{x}</b><br>IFRS 9 Provision: $%{y:,.0f}<extra></extra>",
                 )
             )
             fig_pnl.update_layout(barmode="group")
-            _apply_carp_layout(fig_pnl, height=360, yaxis_title="USD ($)")
+            _apply_carp_layout(fig_pnl, height=370, yaxis_title="USD ($)")
             _apply_quarterly_xaxis(
                 fig_pnl,
                 pnl_view["quarter"].tolist(),
@@ -962,7 +1351,7 @@ def main() -> None:
             st.plotly_chart(fig_pnl, width="stretch", theme=None)
 
         with p2:
-            st.subheader(f"CET1 Capital Ratio Trajectory ({rf_scen.upper()})")
+            st.subheader(f"CET1 Capital Ratio Trajectory ({rf_scen_lbl})")
             fig_cet1 = go.Figure()
             fig_cet1.add_trace(
                 go.Scatter(
@@ -971,6 +1360,7 @@ def main() -> None:
                     mode="lines+markers",
                     name="CET1 Ratio (CECL)",
                     line={"color": CARP_PALETTE["red"], "width": 3},
+                    hovertemplate="<b>%{x}</b><br>CECL CET1: %{y:.2f}%<extra></extra>",
                 )
             )
             fig_cet1.add_trace(
@@ -980,6 +1370,7 @@ def main() -> None:
                     mode="lines+markers",
                     name="CET1 Ratio (IFRS 9)",
                     line={"color": CARP_PALETTE["sky_blue"], "width": 3, "dash": "dash"},
+                    hovertemplate="<b>%{x}</b><br>IFRS 9 CET1: %{y:.2f}%<extra></extra>",
                 )
             )
             fig_cet1.add_hline(
@@ -989,7 +1380,7 @@ def main() -> None:
                 annotation_text="7.0% Basel III Min + CCB",
                 annotation_font_color=CARP_PALETTE["bright_red"],
             )
-            _apply_carp_layout(fig_cet1, height=360, yaxis_title="CET1 Ratio (%)")
+            _apply_carp_layout(fig_cet1, height=370, yaxis_title="CET1 Ratio (%)")
             _apply_quarterly_xaxis(
                 fig_cet1,
                 pnl_view["quarter"].tolist(),
@@ -999,7 +1390,7 @@ def main() -> None:
             st.plotly_chart(fig_cet1, width="stretch", theme=None)
 
         st.subheader("Cumulative Multi-Quarter P&L and Capital Executive Summary")
-        st.dataframe(res.executive_summary, width="stretch", hide_index=True)
+        _render_executive_pnl_table(res.executive_summary)
 
     with tab4:
         st.subheader("Federal Reserve SR 11-7 Model Validation & Backtesting")
@@ -1025,7 +1416,7 @@ def main() -> None:
         n_fail = int((scorecard_df["rag_status"] == "FAIL").sum())
         vif_badges = "".join(
             f'<span class="carp-badge carp-badge-info">'
-            f"VIF {r.feature}: {r.vif:.2f} ({r.rag_status})</span>"
+            f"VIF {_format_feature_label(str(r.feature))}: {r.vif:.2f} ({r.rag_status})</span>"
             for r in vif_df.itertuples(index=False)
         )
         st.markdown(
@@ -1041,23 +1432,7 @@ def main() -> None:
         )
 
         st.markdown("**SR 11-7 Validation Scorecard (44Q Train / 16Q Out-of-Time Holdout)**")
-        score_cols = [
-            "segment",
-            "target",
-            "train_r_squared",
-            "is_rmse",
-            "oot_rmse",
-            "oot_mae",
-            "oot_mape_pct",
-            "oot_directional_acc_pct",
-            "durbin_watson",
-            "max_vif",
-            "jb_pvalue",
-            "bp_pvalue",
-            "rag_status",
-            "governance_notes",
-        ]
-        st.dataframe(scorecard_df[score_cols], width="stretch", hide_index=True)
+        _render_validation_scorecard_table(scorecard_df)
 
         st.subheader("Out-of-Time (OOT) Satellite Backtest: Actual vs. Predicted")
         b1, b2 = st.columns(2)
@@ -1065,17 +1440,14 @@ def main() -> None:
             "Backtest Segment",
             options=list(VALID_SEGMENTS),
             index=0,
+            format_func=_format_segment_label,
             key="bt_seg",
         )
         bt_target = b2.selectbox(
             "Risk Parameter Target",
             options=["pd", "lgd", "cure"],
             index=0,
-            format_func=lambda x: {
-                "pd": "Quarterly Default Rate (PD)",
-                "lgd": "Realized Loss Given Default (LGD)",
-                "cure": "Stage 2 -> 1 Cure Rate",
-            }[x],
+            format_func=lambda x: TARGET_LONG_LABELS[x],
             key="bt_target",
         )
         bt_view = backtest_df.loc[
@@ -1094,6 +1466,7 @@ def main() -> None:
                 name="Realized Actual (%)",
                 line={"color": CARP_PALETTE["text_primary"], "width": 2.4},
                 marker={"size": 5, "color": CARP_PALETTE["sky_blue"]},
+                hovertemplate="<b>%{x}</b><br>Actual: %{y:.2f}%<extra></extra>",
             )
         )
         fig_bt.add_trace(
@@ -1103,6 +1476,7 @@ def main() -> None:
                 mode="lines",
                 name="Satellite Model Predicted (%)",
                 line={"color": CARP_PALETTE["red"], "width": 2.8, "dash": "dash"},
+                hovertemplate="<b>%{x}</b><br>Predicted: %{y:.2f}%<extra></extra>",
             )
         )
         fig_bt.add_vrect(
@@ -1122,8 +1496,11 @@ def main() -> None:
         )
         _apply_carp_layout(
             fig_bt,
-            height=370,
-            title=f"{bt_seg.replace('_', ' ').title()} - {bt_target.upper()} Walk-Forward Backtest",
+            height=380,
+            title=(
+                f"{_format_segment_label(bt_seg)} - "
+                f"{_format_target_label(bt_target)} Walk-Forward Backtest"
+            ),
             xaxis_title="Historical Quarter",
             yaxis_title="Rate (%)",
             legend_title="Series",
@@ -1168,11 +1545,11 @@ def main() -> None:
 
         with st.expander("Inspect Tornado Sensitivity & Full Satellite Regression Tables"):
             st.markdown("**Weighted CECL ECL ($M) Sensitivity Table**")
-            st.dataframe(cecl_tornado_df, width="stretch", hide_index=True)
+            _render_tornado_table(cecl_tornado_df, is_currency=True)
             st.markdown("**Severe Trough CET1 Ratio (%) Sensitivity Table**")
-            st.dataframe(cet1_tornado_df, width="stretch", hide_index=True)
+            _render_tornado_table(cet1_tornado_df, is_currency=False)
             st.markdown("**Full-Sample statsmodels Satellite Diagnostics**")
-            st.dataframe(suite.diagnostics_summary(), width="stretch", hide_index=True)
+            _render_satellite_diagnostics_table(suite.diagnostics_summary())
 
         st.subheader("Export Stress Test & SR 11-7 Reports")
         d1, d2, d3, d4, d5 = st.columns(5)
