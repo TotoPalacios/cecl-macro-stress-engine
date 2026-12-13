@@ -44,6 +44,14 @@ from cecl_macro_stress_engine.pnl_rollforward import (
     PnLRollForwardEngine,
     PnLRollForwardResult,
 )
+from cecl_macro_stress_engine.validation import (
+    ModelValidationResult,
+    ModelValidationSuite,
+    ValidationConfig,
+    compute_macro_vif_table,
+    run_oot_backtest_and_diagnostics,
+    run_tornado_sensitivity,
+)
 
 __version__ = "0.1.0"
 
@@ -59,6 +67,8 @@ __all__ = [
     "MacroSatelliteSuite",
     "MacroShockSpec",
     "MacroStartingPoint",
+    "ModelValidationResult",
+    "ModelValidationSuite",
     "PDTermStructure",
     "PnLConfig",
     "PnLRollForwardEngine",
@@ -68,7 +78,9 @@ __all__ = [
     "SatelliteModelResult",
     "ScenarioECLOutput",
     "ScenarioWeights",
+    "ValidationConfig",
     "__version__",
+    "compute_macro_vif_table",
     "compute_scenario_ecl",
     "compute_stage_transition_matrices",
     "evaluate_sicr_staging",
@@ -81,6 +93,8 @@ __all__ = [
     "project_lgd_term_structure",
     "project_pd_term_structure",
     "project_stage_distribution",
+    "run_oot_backtest_and_diagnostics",
+    "run_tornado_sensitivity",
     "save_portfolio_parquet",
     "seasoning_multiplier",
 ]

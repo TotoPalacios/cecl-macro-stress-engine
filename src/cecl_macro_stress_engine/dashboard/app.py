@@ -39,6 +39,11 @@ from cecl_macro_stress_engine.pnl_rollforward import (
     PnLRollForwardEngine,
     PnLRollForwardResult,
 )
+from cecl_macro_stress_engine.validation import (
+    ValidationConfig,
+    run_oot_backtest_and_diagnostics,
+    run_tornado_sensitivity,
+)
 
 # Unified CARP Visual Identity Palette (Dark Mode)
 CARP_PALETTE: dict[str, str] = {
@@ -378,6 +383,120 @@ def _cached_simulation(
     return scenarios, res
 
 
+@st.cache_data(show_spinner=False)
+def _cached_oot_diagnostics(
+    oot_quarters: int = 16,
+) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    return run_oot_backtest_and_diagnostics(
+        config=ValidationConfig(oot_quarters=oot_quarters),
+        seed=123,
+    )
+
+
+@st.cache_data(show_spinner="Computing SR 11-7 OAT Tornado sensitivities...")
+def _cached_tornado(
+    n_loans: int,
+    seed: int,
+    horizon_quarters: int,
+    rollforward_quarters: int,
+    unemp_shock_pp: float,
+    ff_shock_bps: int,
+    cpi_shock_pp: float,
+    apply_shock_to_base: bool,
+    w_base: float,
+    w_adv: float,
+    w_sev: float,
+    deposit_beta: float,
+    initial_cet1_pct: float,
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    loans = _cached_portfolio(n_loans, seed)
+    suite = _cached_satellite_suite()
+    scenarios, _ = _cached_simulation(
+        n_loans=n_loans,
+        seed=seed,
+        horizon_quarters=horizon_quarters,
+        rollforward_quarters=rollforward_quarters,
+        unemp_shock_pp=unemp_shock_pp,
+        ff_shock_bps=ff_shock_bps,
+        cpi_shock_pp=cpi_shock_pp,
+        apply_shock_to_base=apply_shock_to_base,
+        w_base=w_base,
+        w_adv=w_adv,
+        w_sev=w_sev,
+        deposit_beta=deposit_beta,
+        initial_cet1_pct=initial_cet1_pct,
+    )
+    return run_tornado_sensitivity(
+        loans_df=loans,
+        satellite_suite=suite,
+        scenarios=scenarios,
+        credit_config=CreditModelConfig(),
+        pnl_config=PnLConfig(
+            deposit_beta=deposit_beta,
+            initial_cet1_ratio=initial_cet1_pct / 100.0,
+            rollforward_quarters=rollforward_quarters,
+        ),
+        weights=ScenarioWeights(base=w_base, adverse=w_adv, severe=w_sev),
+        horizon_quarters=horizon_quarters,
+    )
+
+
+def _build_tornado_figure(
+    tornado_df: pd.DataFrame,
+    *,
+    title: str,
+    xaxis_title: str,
+    unit_suffix: str,
+    low_color: str,
+    high_color: str,
+) -> go.Figure:
+    """Build a CARP-styled horizontal Tornado sensitivity chart sorted by total swing."""
+    # Reverse order so the highest-swing driver renders at the top of the horizontal chart.
+    ordered = tornado_df.iloc[::-1].reset_index(drop=True)
+    fig = go.Figure()
+    fig.add_trace(
+        go.Bar(
+            y=ordered["driver"],
+            x=ordered["high_delta"],
+            orientation="h",
+            name="High Shock (+)",
+            marker_color=high_color,
+            customdata=ordered[["high_shock_label", "high_value"]],
+            hovertemplate=(
+                "<b>%{y}</b> (%{customdata[0]})<br>"
+                "Delta vs Base: %{x:+.3f}" + unit_suffix + "<br>"
+                "Stressed Level: %{customdata[1]:.2f}" + unit_suffix + "<extra></extra>"
+            ),
+        )
+    )
+    fig.add_trace(
+        go.Bar(
+            y=ordered["driver"],
+            x=ordered["low_delta"],
+            orientation="h",
+            name="Low Shock (-)",
+            marker_color=low_color,
+            customdata=ordered[["low_shock_label", "low_value"]],
+            hovertemplate=(
+                "<b>%{y}</b> (%{customdata[0]})<br>"
+                "Delta vs Base: %{x:+.3f}" + unit_suffix + "<br>"
+                "Stressed Level: %{customdata[1]:.2f}" + unit_suffix + "<extra></extra>"
+            ),
+        )
+    )
+    fig.add_vline(x=0.0, line_width=1.5, line_color=CARP_PALETTE["text_muted"])
+    fig.update_layout(barmode="overlay")
+    _apply_carp_layout(
+        fig,
+        height=370,
+        title=title,
+        xaxis_title=xaxis_title,
+        yaxis_title="",
+        legend_title="Shock Direction",
+    )
+    return fig
+
+
 def main() -> None:
     """Render the Streamlit CECL & IFRS 9 macroeconomic stress testing dashboard."""
     st.set_page_config(
@@ -530,7 +649,7 @@ def main() -> None:
             "CECL vs. IFRS 9 Overview",
             "Macro Paths & Stage Migration",
             "ACL Roll-Forward & P&L / CET1",
-            "Governance & Report Export",
+            "SR 11-7 Validation & Export",
         ]
     )
 
@@ -806,31 +925,200 @@ def main() -> None:
         st.dataframe(res.executive_summary, width="stretch", hide_index=True)
 
     with tab4:
-        st.subheader("Econometric Satellite Model Diagnostics (statsmodels Logit-OLS)")
-        st.dataframe(suite.diagnostics_summary(), width="stretch", hide_index=True)
+        st.subheader("Federal Reserve SR 11-7 Model Validation & Backtesting")
+        scorecard_df, backtest_df, vif_df = _cached_oot_diagnostics(oot_quarters=16)
+        cecl_tornado_df, cet1_tornado_df = _cached_tornado(
+            n_loans=int(n_loans),
+            seed=int(seed),
+            horizon_quarters=20,
+            rollforward_quarters=int(rollforward_quarters),
+            unemp_shock_pp=float(unemp_shock_pp),
+            ff_shock_bps=int(ff_shock_bps),
+            cpi_shock_pp=float(cpi_shock_pp),
+            apply_shock_to_base=bool(apply_shock_to_base),
+            w_base=weights.base,
+            w_adv=weights.adverse,
+            w_sev=weights.severe,
+            deposit_beta=float(deposit_beta),
+            initial_cet1_pct=float(initial_cet1_pct),
+        )
 
-        st.subheader("Export Stress Test Reports")
-        d1, d2, d3, d4 = st.columns(4)
+        n_pass = int((scorecard_df["rag_status"] == "PASS").sum())
+        n_watch = int((scorecard_df["rag_status"] == "WATCH").sum())
+        n_fail = int((scorecard_df["rag_status"] == "FAIL").sum())
+        vif_badges = "".join(
+            f'<span class="carp-badge carp-badge-info">'
+            f"VIF {r.feature}: {r.vif:.2f} ({r.rag_status})</span>"
+            for r in vif_df.itertuples(index=False)
+        )
+        st.markdown(
+            f"""
+            <div class="carp-badge-row" style="margin-bottom: 0.9rem;">
+                <span class="carp-badge carp-badge-pass">SR 11-7 PASS: {n_pass}/9</span>
+                <span class="carp-badge carp-badge-warn">WATCH: {n_watch}/9</span>
+                <span class="carp-badge carp-badge-breach">FAIL: {n_fail}/9</span>
+                {vif_badges}
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+        st.markdown("**SR 11-7 Validation Scorecard (44Q Train / 16Q Out-of-Time Holdout)**")
+        score_cols = [
+            "segment",
+            "target",
+            "train_r_squared",
+            "is_rmse",
+            "oot_rmse",
+            "oot_mae",
+            "oot_mape_pct",
+            "oot_directional_acc_pct",
+            "durbin_watson",
+            "max_vif",
+            "jb_pvalue",
+            "bp_pvalue",
+            "rag_status",
+            "governance_notes",
+        ]
+        st.dataframe(scorecard_df[score_cols], width="stretch", hide_index=True)
+
+        st.subheader("Out-of-Time (OOT) Satellite Backtest: Actual vs. Predicted")
+        b1, b2 = st.columns(2)
+        bt_seg = b1.selectbox(
+            "Backtest Segment",
+            options=list(VALID_SEGMENTS),
+            index=0,
+            key="bt_seg",
+        )
+        bt_target = b2.selectbox(
+            "Risk Parameter Target",
+            options=["pd", "lgd", "cure"],
+            index=0,
+            format_func=lambda x: {
+                "pd": "Quarterly Default Rate (PD)",
+                "lgd": "Realized Loss Given Default (LGD)",
+                "cure": "Stage 2 -> 1 Cure Rate",
+            }[x],
+            key="bt_target",
+        )
+        bt_view = backtest_df.loc[
+            (backtest_df["segment"] == bt_seg) & (backtest_df["target"] == bt_target)
+        ].sort_values("quarter_index")
+        oot_only = bt_view.loc[bt_view["split"] == "out_of_time"]
+        oot_start_q = str(oot_only["quarter"].iloc[0])
+        oot_end_q = str(oot_only["quarter"].iloc[-1])
+
+        fig_bt = go.Figure()
+        fig_bt.add_trace(
+            go.Scatter(
+                x=bt_view["quarter"],
+                y=bt_view["actual"] * 100.0,
+                mode="lines+markers",
+                name="Realized Actual (%)",
+                line={"color": CARP_PALETTE["text_primary"], "width": 2.4},
+                marker={"size": 5, "color": CARP_PALETTE["sky_blue"]},
+            )
+        )
+        fig_bt.add_trace(
+            go.Scatter(
+                x=bt_view["quarter"],
+                y=bt_view["predicted"] * 100.0,
+                mode="lines",
+                name="Satellite Model Predicted (%)",
+                line={"color": CARP_PALETTE["red"], "width": 2.8, "dash": "dash"},
+            )
+        )
+        fig_bt.add_vrect(
+            x0=oot_start_q,
+            x1=oot_end_q,
+            fillcolor="rgba(246, 180, 14, 0.14)",
+            line_width=0,
+            annotation_text="OOT Holdout (16Q)",
+            annotation_position="top left",
+            annotation_font_color=CARP_PALETTE["yellow"],
+        )
+        fig_bt.add_vline(
+            x=oot_start_q,
+            line_dash="dot",
+            line_color=CARP_PALETTE["yellow"],
+            line_width=1.5,
+        )
+        _apply_carp_layout(
+            fig_bt,
+            height=360,
+            title=f"{bt_seg.replace('_', ' ').title()} - {bt_target.upper()} Walk-Forward Backtest",
+            xaxis_title="Historical Quarter",
+            yaxis_title="Rate (%)",
+            legend_title="Series",
+        )
+        st.plotly_chart(fig_bt, width="stretch", theme=None)
+
+        st.subheader("One-at-a-Time (OAT) Tornado Sensitivity Analysis")
+        t1, t2 = st.columns(2)
+        with t1:
+            fig_t_cecl = _build_tornado_figure(
+                cecl_tornado_df,
+                title=(
+                    f"Weighted CECL ECL Sensitivity "
+                    f"(Base: ${float(cecl_tornado_df['base_value'].iloc[0]):.2f}M)"
+                ),
+                xaxis_title="Change in Weighted CECL ECL ($M vs Base)",
+                unit_suffix="M",
+                low_color=CARP_PALETTE["sky_blue"],
+                high_color=CARP_PALETTE["red"],
+            )
+            st.plotly_chart(fig_t_cecl, width="stretch", theme=None)
+
+        with t2:
+            fig_t_cet1 = _build_tornado_figure(
+                cet1_tornado_df,
+                title=(
+                    f"Severe Trough CET1 Sensitivity "
+                    f"(Base: {float(cet1_tornado_df['base_value'].iloc[0]):.2f}%)"
+                ),
+                xaxis_title="Change in Severe Trough CET1 Ratio (pp vs Base)",
+                unit_suffix="%",
+                low_color=CARP_PALETTE["green"],
+                high_color=CARP_PALETTE["red"],
+            )
+            st.plotly_chart(fig_t_cet1, width="stretch", theme=None)
+
+        with st.expander("Inspect Tornado Sensitivity & Full Satellite Regression Tables"):
+            st.markdown("**Weighted CECL ECL ($M) Sensitivity Table**")
+            st.dataframe(cecl_tornado_df, width="stretch", hide_index=True)
+            st.markdown("**Severe Trough CET1 Ratio (%) Sensitivity Table**")
+            st.dataframe(cet1_tornado_df, width="stretch", hide_index=True)
+            st.markdown("**Full-Sample statsmodels Satellite Diagnostics**")
+            st.dataframe(suite.diagnostics_summary(), width="stretch", hide_index=True)
+
+        st.subheader("Export Stress Test & SR 11-7 Reports")
+        d1, d2, d3, d4, d5 = st.columns(5)
         d1.download_button(
-            "Download Scenario Summary (CSV)",
+            "Scenario Summary (CSV)",
             data=res.acl_engine_result.scenario_summary.to_csv(index=False).encode("utf-8"),
             file_name="cecl_ifrs9_scenario_summary.csv",
             mime="text/csv",
         )
         d2.download_button(
-            "Download ACL Roll-Forward (CSV)",
+            "ACL Roll-Forward (CSV)",
             data=res.acl_rollforward.to_csv(index=False).encode("utf-8"),
             file_name="acl_rollforward_schedule.csv",
             mime="text/csv",
         )
         d3.download_button(
-            "Download P&L & CET1 Schedule (CSV)",
+            "P&L & CET1 (CSV)",
             data=res.pnl_schedule.to_csv(index=False).encode("utf-8"),
             file_name="pnl_cet1_sensitivity.csv",
             mime="text/csv",
         )
         d4.download_button(
-            "Download Weighted Loan ECL (Parquet)",
+            "SR 11-7 Scorecard (CSV)",
+            data=scorecard_df.to_csv(index=False).encode("utf-8"),
+            file_name="sr11_7_validation_scorecard.csv",
+            mime="text/csv",
+        )
+        d5.download_button(
+            "Loan ECL Tape (Parquet)",
             data=_df_to_parquet_bytes(res.acl_engine_result.loan_level_results["weighted"]),
             file_name="weighted_loan_ecl_tape.parquet",
             mime="application/octet-stream",

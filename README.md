@@ -11,7 +11,8 @@ Institutional-grade **US GAAP CECL (ASC 326)** and **IFRS 9** Macroeconomic Stre
 - **Credit Risk Term-Structure Models (`credit_models.py`):** Computes vectorized quarterly marginal and cumulative Point-in-Time (PIT) PDs with vintage seasoning, rating cyclical betas, and ASC 326 straight-line R&S reversion; downturn-adjusted collateral LGD curves; EAD schedules with amortization, rate-sensitive CPR prepayment, and stage/macro-sensitive revolving CCFs; plus IFRS 9 SICR staging and 3x3 stochastic Markov transition matrices.
 - **CECL vs. IFRS 9 Provisioning Engine (`acl_engine.py`):** Discounts quarterly expected losses at each loan's Effective Interest Rate (EIR/APR), comparing **US GAAP CECL** (Lifetime ECL for all loans) against **IFRS 9** (Stage 1 = 12-month ECL; Stage 2 & 3 = Lifetime ECL) with exact segment and stage attribution isolating macro parameter shocks and the IFRS 9 SICR cliff effect.
 - **ACL Roll-Forward & P&L / Capital Sensitivity (`pnl_rollforward.py`):** Reconciles quarterly `Beginning ACL + Provision Expense - Gross Charge-Offs + Recoveries = Ending ACL` alongside Net Interest Income (NII), deposit-beta funding repricing, non-accrual interest suspension drag, PPNR, Pre-Tax Income, ROA, and CET1 capital ratio impact (bps).
-- **Executive Interactive Simulator (`dashboard/app.py`):** Streamlit + Plotly CFO / Risk Manager interface for live macro shock sliders, scenario weight tuning, stage migration visualizations, ACL roll-forward inspection, and CSV/Parquet report exports.
+- **Federal Reserve SR 11-7 Model Validation Suite (`validation.py`):** Runs walk-forward Out-of-Time (OOT) backtesting (44Q train / 16Q holdout), econometric residual & stability diagnostics (Durbin-Watson, VIF, Jarque-Bera, Breusch-Pagan) with automated RAG governance badges (`PASS` / `WATCH` / `FAIL`), and One-at-a-Time (OAT) Tornado sensitivity analysis on Weighted CECL ECL and Severe Trough CET1.
+- **Executive Interactive Simulator (`dashboard/app.py`):** CARP Dark Mode Streamlit + Plotly CFO / Risk Manager interface for live macro shock sliders, scenario weight tuning, stage migration visualizations, ACL roll-forward inspection, SR 11-7 backtesting & Tornado sensitivity charts, and CSV/Parquet report exports.
 
 ## Accounting Methodology Notes (ASC 326 vs. IFRS 9)
 
@@ -33,8 +34,9 @@ src/cecl_macro_stress_engine/
   credit_models.py     # PIT PD, downturn LGD, EAD (amort/CPR/CCF), SICR & Markov matrices
   acl_engine.py        # Discounted CECL vs. IFRS 9 calculator + segment/stage attribution
   pnl_rollforward.py   # Multi-quarter ACL roll-forward + NII, PPNR, ROA, CET1 sensitivity
+  validation.py        # SR 11-7 OOT backtesting, residual diagnostics, and OAT Tornado suite
   dashboard/
-    app.py             # Interactive Streamlit + Plotly CFO / Risk Manager simulator
+    app.py             # Interactive CARP Dark Mode Streamlit + Plotly simulator
 tests/
   test_smoke.py
   test_data_generator.py
@@ -42,6 +44,7 @@ tests/
   test_credit_models.py
   test_acl_engine.py
   test_pnl_rollforward.py
+  test_validation.py
 ```
 
 ## Quickstart
@@ -87,7 +90,17 @@ print(result.acl_engine_result.scenario_summary)
 print(result.executive_summary)
 ```
 
-### 4. Launch the Interactive CFO / Risk Manager Dashboard
+### 4. Run Federal Reserve SR 11-7 Model Validation & Tornado Sensitivity
+
+```python
+from cecl_macro_stress_engine import ModelValidationSuite
+
+validation = ModelValidationSuite().run(loans)
+print(validation.scorecard[["segment", "target", "oot_mape_pct", "durbin_watson", "max_vif", "rag_status"]])
+print(validation.cecl_tornado[["driver", "low_delta", "high_delta", "swing", "swing_bps"]])
+```
+
+### 5. Launch the Interactive CFO / Risk Manager Dashboard
 
 The repository includes `.streamlit/config.toml` configured with `gatherUsageStats = false` (skipping first-run email prompts) and `fileWatcherType = "poll"` for reliable Windows startup.
 
