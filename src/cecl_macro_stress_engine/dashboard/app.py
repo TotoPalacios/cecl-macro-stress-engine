@@ -9,6 +9,8 @@ Launch with:
 from __future__ import annotations
 
 import io
+import sys
+from pathlib import Path
 
 import pandas as pd
 import plotly.express as px
@@ -16,6 +18,11 @@ import plotly.graph_objects as go
 import pyarrow as pa
 import pyarrow.parquet as pq
 import streamlit as st
+
+# Ensure src/ is resolvable when launched directly on Streamlit Community Cloud
+_SRC_DIR = Path(__file__).resolve().parents[2]
+if str(_SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(_SRC_DIR))
 
 from cecl_macro_stress_engine.credit_models import (
     CreditModelConfig,
