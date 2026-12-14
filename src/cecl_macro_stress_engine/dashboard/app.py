@@ -1,8 +1,5 @@
-"""Executive CFO & Risk Manager Simulator for CECL (ASC 326) & IFRS 9 Stress Testing.
-
-Styled with the unified CARP Visual Identity Palette (Dark Mode default).
-
-Launch with:
+"""executive CFO & risk manager simulator for CECL (ASC 326) & IFRS 9 stress testing.
+launch with:
     python -m streamlit run src/cecl_macro_stress_engine/dashboard/app.py
 """
 
