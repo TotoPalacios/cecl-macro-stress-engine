@@ -1,8 +1,8 @@
 :root {
   --bg-canvas: #08080a;
-  --text-primary: #f4f4f5;
-  --text-secondary: #a1a1aa;
-  --text-muted: #71717a;
+  --text-primary: #fafafa;
+  --text-secondary: #d4d4d8;
+  --text-muted: #b4b4bc;
   --crimson: #dc2626;
   --crimson-pill: rgba(220, 38, 38, 0.88);
   --crimson-soft: rgba(220, 38, 38, 0.15);

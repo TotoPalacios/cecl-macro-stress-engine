@@ -14,9 +14,9 @@
     silverMuted: "rgba(161, 161, 170, 0.34)",
     emerald: "#22C55E",
     amber: "#F59E0B",
-    textPrimary: "#F4F4F5",
-    textSecondary: "#A1A1AA",
-    textMuted: "#71717A",
+    textPrimary: "#FAFAFA",
+    textSecondary: "#D4D4D8",
+    textMuted: "#B4B4BC",
     gridHorizontal: "rgba(255, 255, 255, 0.05)",
   };
 
