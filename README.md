@@ -4,7 +4,7 @@ Quantitative **US GAAP CECL (ASC 326)** and **IFRS 9** Macroeconomic Stress Test
 
 **Tech Stack:** Python 3.12+ | `numpy` | `pandas` | `scipy` | `statsmodels` | `scikit-learn` | `duckdb` | `pyarrow` | `streamlit` | `plotly` | `pytest` (28 tests) | `ruff`
 
-> **Interactive Overview (No Clone Required):** [https://totopalacios.github.io/cecl-macro-stress-engine/](https://totopalacios.github.io/cecl-macro-stress-engine/)
+> **Interactive Overview:** [https://totopalacios.github.io/cecl-macro-stress-engine/](https://totopalacios.github.io/cecl-macro-stress-engine/)
 >
 > Inspect the calibrated 5,000-loan (\$255.02M) benchmark in 60 seconds directly in your browser: switch across **Weighted (50/35/15)**, **Base**, **Adverse**, and **Severe** macro scenarios to review the **CECL vs. IFRS 9 reserve gap**, **IFRS 9 SICR cliff**, **12-quarter ACL roll-forward and CET1 capital trajectory** vs. the 7.0% Basel III minimum + CCB floor, **9/9 PASS econometric MRM scorecard**, **OAT Tornado sensitivity drivers**, and **28-test pytest coverage**. All figures are precomputed directly from the Python engine (`scripts/export_showcase_data.py`).
 
