@@ -311,8 +311,8 @@
       .filter(Boolean);
 
     const ctx = document.getElementById("chart-scenario-ecl").getContext("2d");
-    const crimsonGrad = makeVerticalGradient(ctx, "rgba(220, 38, 38, 0.92)", "rgba(220, 38, 38, 0.30)");
-    const silverGrad = makeVerticalGradient(ctx, "rgba(228, 228, 231, 0.72)", "rgba(161, 161, 170, 0.20)");
+    const crimsonGrad = makeVerticalGradient(ctx, "rgba(239, 68, 68, 0.92)", "#DC2626");
+    const silverGrad = makeVerticalGradient(ctx, "#F4F4F5", "#D4D4D8");
 
     charts.scenarioECL = new Chart(ctx, {
       type: "bar",
@@ -348,8 +348,8 @@
 
     const rows = snapshot.segment_attribution.filter((r) => r.scenario === activeScenario);
     const ctx = document.getElementById("chart-segment-ecl").getContext("2d");
-    const crimsonGrad = makeVerticalGradient(ctx, "rgba(220, 38, 38, 0.92)", "rgba(220, 38, 38, 0.30)");
-    const silverGrad = makeVerticalGradient(ctx, "rgba(228, 228, 231, 0.72)", "rgba(161, 161, 170, 0.20)");
+    const crimsonGrad = makeVerticalGradient(ctx, "rgba(239, 68, 68, 0.92)", "#DC2626");
+    const silverGrad = makeVerticalGradient(ctx, "#F4F4F5", "#D4D4D8");
 
     charts.segmentECL = new Chart(ctx, {
       type: "bar",
@@ -473,9 +473,9 @@
     opts.scales.x.stacked = true;
 
     const ctx = document.getElementById("chart-stage-migration").getContext("2d");
-    const stage1Grad = makeVerticalGradient(ctx, "rgba(228, 228, 231, 0.34)", "rgba(161, 161, 170, 0.14)");
-    const stage2Grad = makeVerticalGradient(ctx, "rgba(161, 161, 170, 0.72)", "rgba(161, 161, 170, 0.38)");
-    const stage3Grad = makeVerticalGradient(ctx, "rgba(220, 38, 38, 0.92)", "rgba(220, 38, 38, 0.55)");
+    const stage1Grad = makeVerticalGradient(ctx, "rgba(244, 244, 245, 0.90)", "rgba(212, 212, 216, 0.80)");
+    const stage2Grad = makeVerticalGradient(ctx, "rgba(161, 161, 170, 0.92)", "rgba(113, 113, 122, 0.85)");
+    const stage3Grad = makeVerticalGradient(ctx, "rgba(239, 68, 68, 0.95)", "#DC2626");
 
     charts.stageMigration = new Chart(ctx, {
       type: "bar",
@@ -571,8 +571,8 @@
     const labels = rows.map((r) => r.quarter || "Q" + r.quarter_index);
 
     const ctx = document.getElementById("chart-ppnr-prov").getContext("2d");
-    const silverGrad = makeVerticalGradient(ctx, "rgba(228, 228, 231, 0.72)", "rgba(161, 161, 170, 0.20)");
-    const crimsonGrad = makeVerticalGradient(ctx, "rgba(220, 38, 38, 0.92)", "rgba(220, 38, 38, 0.30)");
+    const silverGrad = makeVerticalGradient(ctx, "#F4F4F5", "#D4D4D8");
+    const crimsonGrad = makeVerticalGradient(ctx, "rgba(239, 68, 68, 0.92)", "#DC2626");
 
     charts.ppnrProv = new Chart(ctx, {
       type: "bar",
