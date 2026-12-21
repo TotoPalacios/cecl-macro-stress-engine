@@ -20,9 +20,98 @@
 </head>
 <body>
   <div class="ambient-bg" aria-hidden="true">
-    <div class="ambient-blob ambient-blob-crimson"></div>
-    <div class="ambient-blob ambient-blob-silver"></div>
-    <div class="ambient-blob ambient-blob-crimson-low"></div>
+    <svg
+      class="wave-svg"
+      viewBox="0 0 1440 900"
+      preserveAspectRatio="xMidYMid slice"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <defs>
+        <filter id="silk-blur" x="-25%" y="-25%" width="150%" height="150%">
+          <feGaussianBlur stdDeviation="45" />
+        </filter>
+        <filter id="crest-blur" x="-25%" y="-25%" width="150%" height="150%">
+          <feGaussianBlur stdDeviation="24" />
+        </filter>
+
+        <!-- Ribbon 1: Deep wine diagonal base sweep (top-left to bottom-right) -->
+        <linearGradient id="wave-wine" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#7F1D1D" stop-opacity="0.48" />
+          <stop offset="48%" stop-color="#991B1B" stop-opacity="0.38" />
+          <stop offset="100%" stop-color="#050507" stop-opacity="0.15" />
+        </linearGradient>
+
+        <!-- Ribbon 2: Obsidian shadow fold carving depth between waves -->
+        <linearGradient id="wave-obsidian" x1="0%" y1="10%" x2="95%" y2="90%">
+          <stop offset="0%" stop-color="#050507" stop-opacity="0.92" />
+          <stop offset="55%" stop-color="#050507" stop-opacity="0.72" />
+          <stop offset="100%" stop-color="#08080A" stop-opacity="0.40" />
+        </linearGradient>
+
+        <!-- Ribbon 3: Main crimson silk sweep curving across the viewport -->
+        <linearGradient id="wave-crimson" x1="5%" y1="0%" x2="95%" y2="85%">
+          <stop offset="0%" stop-color="#991B1B" stop-opacity="0.44" />
+          <stop offset="42%" stop-color="#DC2626" stop-opacity="0.54" />
+          <stop offset="76%" stop-color="#7F1D1D" stop-opacity="0.36" />
+          <stop offset="100%" stop-color="#050507" stop-opacity="0" />
+        </linearGradient>
+
+        <!-- Ribbon 4: Upper-right focal crimson sweep behind Hero & scenario bar -->
+        <radialGradient id="wave-focal-hero" cx="76%" cy="22%" r="48%">
+          <stop offset="0%" stop-color="#DC2626" stop-opacity="0.52" />
+          <stop offset="45%" stop-color="#991B1B" stop-opacity="0.36" />
+          <stop offset="100%" stop-color="#050507" stop-opacity="0" />
+        </radialGradient>
+
+        <!-- Ribbon 5: Metallic silver-white glass crest highlight -->
+        <linearGradient id="wave-silver-crest" x1="0%" y1="0%" x2="100%" y2="70%">
+          <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0" />
+          <stop offset="30%" stop-color="#FFFFFF" stop-opacity="0.18" />
+          <stop offset="56%" stop-color="#E4E4E7" stop-opacity="0.20" />
+          <stop offset="82%" stop-color="#FFFFFF" stop-opacity="0.06" />
+          <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
+        </linearGradient>
+      </defs>
+
+      <g filter="url(#silk-blur)">
+        <!-- 1. Broad deep wine ribbon sweeping diagonally top-left to bottom-right -->
+        <path
+          d="M-180,-120 C160,-40 340,260 760,340 C1140,415 1320,620 1620,860 L1620,1080 C1220,980 980,740 600,660 C220,580 -40,360 -220,180 Z"
+          fill="url(#wave-wine)"
+        />
+
+        <!-- 2. Pure obsidian shadow ribbon carving separation and fold depth -->
+        <path
+          d="M-160,120 C220,180 420,420 820,490 C1180,555 1360,720 1620,920 L1620,1040 C1240,920 980,680 620,610 C260,540 -20,380 -180,260 Z"
+          fill="url(#wave-obsidian)"
+        />
+
+        <!-- 3. Primary flowing crimson liquid-silk wave -->
+        <path
+          d="M-140,40 C180,140 440,40 760,210 C1060,370 1240,560 1580,650 L1580,820 C1180,760 940,540 650,410 C340,270 120,320 -160,220 Z"
+          fill="url(#wave-crimson)"
+        />
+
+        <!-- 4. Focal crimson-wine sweep behind upper-right Hero and scenario bar -->
+        <path
+          d="M420,-180 C760,-120 1080,-20 1480,-140 L1580,340 C1260,420 1020,280 780,200 C560,125 460,40 420,-180 Z"
+          fill="url(#wave-focal-hero)"
+        />
+      </g>
+
+      <!-- 5. Metallic silver-white specular crest tracing the main diagonal wave -->
+      <g filter="url(#crest-blur)">
+        <path
+          d="M-120,60 C210,165 460,65 780,235 C1070,390 1270,555 1560,645 L1540,695 C1240,610 1040,445 755,295 C445,130 205,220 -130,115 Z"
+          fill="url(#wave-silver-crest)"
+        />
+        <path
+          d="M640,-40 C900,80 1160,115 1500,45 L1490,105 C1155,175 885,135 615,10 Z"
+          fill="url(#wave-silver-crest)"
+          opacity="0.8"
+        />
+      </g>
+    </svg>
   </div>
 
   <header class="topbar">
