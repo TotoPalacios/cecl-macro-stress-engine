@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CECL &amp; IFRS 9 Macro Stress Engine - Interactive Showcase</title>
+  <meta
+    name="description"
+    content="Static interactive showcase for the US GAAP CECL (ASC 326) and IFRS 9 macroeconomic stress testing, ACL roll-forward, CET1 capital sensitivity, and MRM validation engine."
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true"></div>
+        <div>
+          <div class="brand-title">cecl-macro-stress-engine</div>
+          <div class="brand-subtitle">US GAAP CECL (ASC 326) vs. IFRS 9 Stress Testing &amp; MRM Showcase</div>
+        </div>
+      </div>
+      <nav class="topbar-nav" aria-label="Primary">
+        <a class="nav-link" href="#overview">Overview</a>
+        <a class="nav-link" href="#macro-staging">Macro &amp; Staging</a>
+        <a class="nav-link" href="#pnl-cet1">ACL &amp; CET1</a>
+        <a class="nav-link" href="#mrm-tests">MRM &amp; Tests</a>
+        <a class="nav-link" href="#methodology">Methodology</a>
+        <a
+          class="btn-repo"
+          href="https://github.com/TotoPalacios/cecl-macro-stress-engine"
+          target="_blank"
+          rel="noopener noreferrer"
+        >GitHub Repo</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="status-banner" class="loading-banner">
+      Loading precomputed benchmark snapshot from <code>data/showcase_snapshot.json</code>...
+    </div>
+
+    <section class="hero">
+      <div>
+        <div class="hero-eyebrow">
+          <span>Static Precomputed Snapshot</span>
+          <span>-</span>
+          <span>No Clone Required</span>
+        </div>
+        <h1>CECL (ASC 326) &amp; IFRS 9 Macro Stress Engine</h1>
+        <p>
+          Quantitative dual-standard credit loss provisioning, 12-quarter ACL roll-forward,
+          P&amp;L and CET1 capital sensitivity, and econometric Model Risk Management (MRM)
+          validation suite. Every figure below is exported directly from the Python engine
+          using the calibrated 5,000-loan benchmark (Seed 42).
+        </p>
+      </div>
+      <div class="hero-meta-grid" id="hero-meta-grid">
+        <div class="meta-pill">
+          <div class="meta-pill-label">Portfolio Balance</div>
+          <div class="meta-pill-value num" id="meta-balance">--</div>
+        </div>
+        <div class="meta-pill">
+          <div class="meta-pill-label">Loan Tape Size</div>
+          <div class="meta-pill-value num" id="meta-loans">--</div>
+        </div>
+        <div class="meta-pill">
+          <div class="meta-pill-label">MRM Scorecard</div>
+          <div class="meta-pill-value num" id="meta-mrm">--</div>
+        </div>
+        <div class="meta-pill">
+          <div class="meta-pill-label">Automated Tests</div>
+          <div class="meta-pill-value num" id="meta-tests">--</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="control-bar" aria-label="Scenario selector">
+      <div class="control-group">
+        <span class="control-label">Active Scenario</span>
+        <div class="scenario-pills" id="scenario-pills" role="tablist">
+          <button type="button" class="scenario-btn active" data-scenario="weighted" role="tab" aria-selected="true">
+            Weighted (50/35/15)
+          </button>
+          <button type="button" class="scenario-btn" data-scenario="base" role="tab" aria-selected="false">
+            Base
+          </button>
+          <button type="button" class="scenario-btn" data-scenario="adverse" role="tab" aria-selected="false">
+            Adverse
+          </button>
+          <button type="button" class="scenario-btn" data-scenario="severe" role="tab" aria-selected="false">
+            Severe
+          </button>
+        </div>
+      </div>
+      <div class="control-hint" id="scenario-hint">
+        Showing probability-weighted (50% Base / 35% Adverse / 15% Severe) results.
+      </div>
+    </section>
+
+    <section class="kpi-grid" aria-label="Key metrics">
+      <article class="kpi-card kpi-accent-red">
+        <div class="kpi-label">US GAAP CECL ECL</div>
+        <div class="kpi-value num" id="kpi-cecl-ecl">--</div>
+        <div class="kpi-sub num" id="kpi-cecl-cov">Coverage: --</div>
+      </article>
+      <article class="kpi-card kpi-accent-blue">
+        <div class="kpi-label">IFRS 9 ECL</div>
+        <div class="kpi-value num" id="kpi-ifrs9-ecl">--</div>
+        <div class="kpi-sub num" id="kpi-ifrs9-cov">Coverage: --</div>
+      </article>
+      <article class="kpi-card kpi-accent-yellow">
+        <div class="kpi-label">CECL - IFRS 9 Gap</div>
+        <div class="kpi-value num" id="kpi-gap">--</div>
+        <div class="kpi-sub num" id="kpi-gap-bps">Spread: --</div>
+      </article>
+      <article class="kpi-card kpi-accent-yellow">
+        <div class="kpi-label">IFRS 9 SICR Cliff</div>
+        <div class="kpi-value num" id="kpi-sicr">--</div>
+        <div class="kpi-sub">Stage 1 to Stage 2 jump</div>
+      </article>
+      <article class="kpi-card kpi-accent-green">
+        <div class="kpi-label">Trough CET1 (CECL / IFRS 9)</div>
+        <div class="kpi-value num" id="kpi-cet1">--</div>
+        <div class="kpi-sub" id="kpi-cet1-status">vs. 7.0% Basel III Min + CCB</div>
+      </article>
+    </section>
+
+    <!-- Section 1: CECL vs IFRS 9 Overview -->
+    <section class="section" id="overview">
+      <div class="section-header">
+        <h2>1. CECL vs. IFRS 9 Provisioning Overview</h2>
+        <p>Loan-level EIR-discounted Expected Credit Losses across macro regimes and portfolio segments.</p>
+      </div>
+
+      <div class="grid-2" style="margin-bottom: 16px;">
+        <div class="card">
+          <h3 class="card-title">Scenario Reserve Comparison (CECL vs. IFRS 9)</h3>
+          <p class="card-subtitle">Total ECL ($M) across TTC Baseline, Base, Adverse, Severe, and Weighted scenarios.</p>
+          <div class="chart-box">
+            <canvas id="chart-scenario-ecl"></canvas>
+          </div>
+        </div>
+        <div class="card">
+          <h3 class="card-title">Segment Attribution (<span id="segment-scenario-label">Weighted</span>)</h3>
+          <p class="card-subtitle">CECL vs. IFRS 9 reserves ($M) by portfolio segment for the active scenario.</p>
+          <div class="chart-box">
+            <canvas id="chart-segment-ecl"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">Cross-Scenario Provisioning &amp; 12-Quarter Capital Summary</h3>
+        <p class="card-subtitle">Verified benchmark outputs from PnLRollForwardEngine (5,000 loans, 11.50% starting CET1).</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Scenario</th>
+                <th class="right">CECL ECL</th>
+                <th class="right">CECL Cov.</th>
+                <th class="right">IFRS 9 ECL</th>
+                <th class="right">IFRS 9 Cov.</th>
+                <th class="right">CECL - IFRS 9</th>
+                <th class="right">IFRS 9 SICR Cliff</th>
+                <th class="right">12Q Avg. NIM</th>
+                <th class="right">Trough CET1 (CECL / IFRS 9)</th>
+              </tr>
+            </thead>
+            <tbody id="table-scenario-summary"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Macro Paths & Stage Migration -->
+    <section class="section" id="macro-staging">
+      <div class="section-header">
+        <h2>2. Macro Stress Paths &amp; IFRS 9 Stage Migration</h2>
+        <p>Quarterly macro driver trajectories (20Q) and Markov Stage 1 / 2 / 3 balance migration (12Q).</p>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3 class="card-title">Unemployment Rate Path Across Scenarios</h3>
+          <p class="card-subtitle">Primary satellite stress driver (%) across Base, Adverse, and Severe horizons.</p>
+          <div class="chart-box">
+            <canvas id="chart-macro-unemp"></canvas>
+          </div>
+        </div>
+        <div class="card">
+          <h3 class="card-title">IFRS 9 Markov Stage Mix (<span id="stage-scenario-label">Adverse</span>)</h3>
+          <p class="card-subtitle">Projected 12-quarter portfolio share (%) in Stage 1, Stage 2, and Stage 3.</p>
+          <div class="chart-box">
+            <canvas id="chart-stage-migration"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: ACL Roll-Forward & CET1 Capital -->
+    <section class="section" id="pnl-cet1">
+      <div class="section-header">
+        <h2>3. 12-Quarter ACL Roll-Forward &amp; CET1 Capital Trajectory</h2>
+        <p>Reconciled Beginning ACL + Provision - Gross Charge-Offs + Recoveries = Ending ACL and CET1 path.</p>
+      </div>
+
+      <div class="grid-2" style="margin-bottom: 16px;">
+        <div class="card">
+          <h3 class="card-title">CET1 Capital Ratio Trajectory (<span id="cet1-scenario-label">Weighted</span>)</h3>
+          <p class="card-subtitle">Quarterly CET1 ratio (%) under CECL vs. IFRS 9 against the 7.0% Basel III Min + CCB floor.</p>
+          <div class="chart-box">
+            <canvas id="chart-cet1-path"></canvas>
+          </div>
+        </div>
+        <div class="card">
+          <h3 class="card-title">Quarterly PPNR vs. Credit Provision (<span id="ppnr-scenario-label">Weighted</span>, CECL)</h3>
+          <p class="card-subtitle">Pre-Provision Net Revenue vs. CECL Provision Expense ($M) over 12 quarters.</p>
+          <div class="chart-box">
+            <canvas id="chart-ppnr-prov"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">Quarterly ACL Roll-Forward Schedule (<span id="rollforward-scenario-label">Weighted</span>, CECL)</h3>
+        <p class="card-subtitle">Exact accounting identity verified by automated pytest checks.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Quarter</th>
+                <th class="right">Beginning ACL</th>
+                <th class="right">Provision Expense</th>
+                <th class="right">Gross Charge-Offs</th>
+                <th class="right">Recoveries</th>
+                <th class="right">Ending ACL</th>
+                <th class="right">Ending Coverage</th>
+              </tr>
+            </thead>
+            <tbody id="table-acl-rollforward"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Model Risk & Test Status -->
+    <section class="section" id="mrm-tests">
+      <div class="section-header">
+        <h2>4. Model Risk Management (MRM) &amp; Test Suite Status</h2>
+        <p>Chronological 44Q train / 16Q OOT holdout backtest, 60Q OLS residual diagnostics, OAT Tornado sensitivity, and pytest coverage.</p>
+      </div>
+
+      <div class="grid-2" style="margin-bottom: 16px;">
+        <div class="card">
+          <h3 class="card-title">OAT Tornado: Weighted CECL ECL Sensitivity</h3>
+          <p class="card-subtitle">Reserve delta ($M) from standardized low/high shocks around the calibrated baseline.</p>
+          <div class="chart-box-tall">
+            <canvas id="chart-tornado-cecl"></canvas>
+          </div>
+        </div>
+        <div class="card">
+          <h3 class="card-title">OAT Tornado: Severe Trough CET1 Sensitivity</h3>
+          <p class="card-subtitle">Severe-scenario trough CET1 delta (bps) from standardized low/high shocks.</p>
+          <div class="chart-box-tall">
+            <canvas id="chart-tornado-cet1"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom: 16px;">
+        <h3 class="card-title">9-Model Econometric Satellite Validation Scorecard</h3>
+        <p class="card-subtitle">
+          PASS requires all 6 configured gates simultaneously: DW in [1.35, 2.65], Max VIF &lt;= 5.0, JB p &gt;= 0.05, BP p &gt;= 0.05, OOT MAPE &lt;= 20%, OOT/IS RMSE &lt;= 2.2x.
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Segment</th>
+                <th>Target</th>
+                <th class="right">OOT MAPE</th>
+                <th class="right">OOT / IS RMSE</th>
+                <th class="right">OOT Dir. Acc.</th>
+                <th class="right">Durbin-Watson</th>
+                <th class="right">Max VIF</th>
+                <th class="right">JB p-val</th>
+                <th class="right">BP p-val</th>
+                <th class="right">RAG Status</th>
+              </tr>
+            </thead>
+            <tbody id="table-mrm-scorecard"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3 class="card-title">Macro Feature Collinearity (VIF)</h3>
+          <p class="card-subtitle">Variance Inflation Factors across the 60Q historical panel (all below 5.0 threshold).</p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Macro Feature</th>
+                  <th class="right">VIF</th>
+                  <th class="right">Threshold</th>
+                  <th class="right">Status</th>
+                </tr>
+              </thead>
+              <tbody id="table-vif"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <h3 class="card-title">Automated Verification &amp; Test Coverage</h3>
+          <p class="card-subtitle">Pytest suite covering data invariants, satellite monotonicity, accounting identities, and MRM gates.</p>
+          <div id="test-suite-summary"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 5: Methodology & Limitations -->
+    <section class="section" id="methodology">
+      <div class="section-header">
+        <h2>5. Methodology, Regulatory Context &amp; Limitations</h2>
+        <p>Transparent scope boundaries for credit risk, FP&amp;A, and MRM reviewers.</p>
+      </div>
+
+      <div class="note-grid">
+        <article class="note-card">
+          <h3>CECL (ASC 326) vs. IFRS 9 Mechanics</h3>
+          <ul>
+            <li><strong>Performing / Stage 1:</strong> CECL recognizes lifetime ECL from Day 1; IFRS 9 recognizes 12-month ECL, creating a Day-1 CECL reserve premium.</li>
+            <li><strong>Stage 2 SICR Cliff:</strong> Under IFRS 9, crossing the Significant Increase in Credit Risk threshold triggers an abrupt jump from 12-month to lifetime ECL.</li>
+            <li><strong>Discounting &amp; Reversion:</strong> Quarterly losses are discounted at each loan's Effective Interest Rate (APR) with straight-line R&amp;S reversion to TTC parameters.</li>
+          </ul>
+        </article>
+        <article class="note-card">
+          <h3>Supervisory Context (SR 26-2) &amp; Scope</h3>
+          <ul>
+            <li>On April 17, 2026, interagency <strong>SR 26-2</strong> formally superseded SR 11-7 for Model Risk Management.</li>
+            <li>This repository implements technical validation diagnostics inspired by foundational MRM principles, <strong>not</strong> formal compliance with SR 26-2, ASC 326, IFRS 9, or Basel III/CCAR.</li>
+            <li>Institutional governance requires organizational controls outside code (model inventory, materiality tiering, independent effective challenge).</li>
+          </ul>
+        </article>
+        <article class="note-card">
+          <h3>Synthetic Data &amp; Static Snapshot Caveats</h3>
+          <ul>
+            <li>The 60Q historical panel is generated from a stationary synthetic logit-linear DGP; the 9/9 PASS scorecard verifies estimation stability rather than real-world structural break resilience.</li>
+            <li>OOT backtesting uses a single chronological 44Q train / 16Q holdout split rather than iterative expanding-window refitting.</li>
+            <li>This GitHub Pages site serves a precomputed JSON snapshot. For custom macro shock sliders and live CSV/Parquet exports, run the local Streamlit app.</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <div>cecl-macro-stress-engine - Static GitHub Pages Showcase (CARP Dark Mode)</div>
+      <div>
+        Source: <a href="https://github.com/TotoPalacios/cecl-macro-stress-engine" target="_blank" rel="noopener noreferrer">github.com/TotoPalacios/cecl-macro-stress-engine</a>
+      </div>
+    </footer>
+  </main>
+</body>
+</html>
