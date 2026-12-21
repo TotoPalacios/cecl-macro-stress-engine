@@ -23,8 +23,8 @@
   );
   --glass-panel: linear-gradient(
     145deg,
-    rgba(255, 255, 255, 0.08) 0%,
-    rgba(255, 255, 255, 0.06) 100%
+    rgba(14, 14, 18, 0.64) 0%,
+    rgba(10, 10, 14, 0.56) 100%
   );
   --radius-sm: 10px;
   --radius-md: 16px;

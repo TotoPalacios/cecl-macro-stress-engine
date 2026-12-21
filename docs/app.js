@@ -631,6 +631,14 @@
     const ceclRows = snapshot.validation.cecl_tornado;
     const ceclOpts = baseChartOptions(null, true);
     ceclOpts.indexAxis = "y";
+    ceclOpts.scales.x.grid = {
+      display: true,
+      color: "rgba(255, 255, 255, 0.06)",
+    };
+    ceclOpts.scales.y.grid = {
+      display: true,
+      color: "rgba(255, 255, 255, 0.04)",
+    };
     ceclOpts.scales.x.title = {
       display: true,
       text: "CECL ECL Delta ($M)",
@@ -639,8 +647,8 @@
     };
 
     const ceclCtx = document.getElementById("chart-tornado-cecl").getContext("2d");
-    const ceclSilverGrad = makeHorizontalGradient(ceclCtx, "rgba(161, 161, 170, 0.28)", "rgba(228, 228, 231, 0.78)");
-    const ceclCrimsonGrad = makeHorizontalGradient(ceclCtx, "rgba(220, 38, 38, 0.35)", "rgba(220, 38, 38, 0.92)");
+    const ceclSilverGrad = makeHorizontalGradient(ceclCtx, "#D4D4D8", "#F4F4F5");
+    const ceclCrimsonGrad = makeHorizontalGradient(ceclCtx, "rgba(239, 68, 68, 0.92)", "#DC2626");
 
     charts.tornadoCecl = new Chart(ceclCtx, {
       type: "bar",
@@ -649,17 +657,17 @@
         datasets: [
           {
             label: "Downside / Low Shock ($M)",
-            data: ceclRows.map((r) => Number((r.low_delta / 1e6).toFixed(2))),
+            data: ceclRows.map((r) => Number(Number(r.low_delta).toFixed(2))),
             backgroundColor: ceclSilverGrad,
-            borderColor: PALETTE.silver,
+            borderColor: "#F4F4F5",
             borderWidth: 0,
             borderRadius: 4,
           },
           {
             label: "Upside / High Shock ($M)",
-            data: ceclRows.map((r) => Number((r.high_delta / 1e6).toFixed(2))),
+            data: ceclRows.map((r) => Number(Number(r.high_delta).toFixed(2))),
             backgroundColor: ceclCrimsonGrad,
-            borderColor: PALETTE.crimson,
+            borderColor: "#DC2626",
             borderWidth: 0,
             borderRadius: 4,
           },
@@ -672,6 +680,14 @@
     const cet1Rows = snapshot.validation.cet1_tornado;
     const cet1Opts = baseChartOptions(null, true);
     cet1Opts.indexAxis = "y";
+    cet1Opts.scales.x.grid = {
+      display: true,
+      color: "rgba(255, 255, 255, 0.06)",
+    };
+    cet1Opts.scales.y.grid = {
+      display: true,
+      color: "rgba(255, 255, 255, 0.04)",
+    };
     cet1Opts.scales.x.title = {
       display: true,
       text: "Severe Trough CET1 Delta (bps)",
@@ -680,8 +696,8 @@
     };
 
     const cet1Ctx = document.getElementById("chart-tornado-cet1").getContext("2d");
-    const cet1SilverGrad = makeHorizontalGradient(cet1Ctx, "rgba(161, 161, 170, 0.28)", "rgba(228, 228, 231, 0.78)");
-    const cet1CrimsonGrad = makeHorizontalGradient(cet1Ctx, "rgba(220, 38, 38, 0.92)", "rgba(220, 38, 38, 0.35)");
+    const cet1SilverGrad = makeHorizontalGradient(cet1Ctx, "#D4D4D8", "#F4F4F5");
+    const cet1CrimsonGrad = makeHorizontalGradient(cet1Ctx, "rgba(239, 68, 68, 0.92)", "#DC2626");
 
     charts.tornadoCet1 = new Chart(cet1Ctx, {
       type: "bar",
@@ -690,17 +706,17 @@
         datasets: [
           {
             label: "Low Shock (bps)",
-            data: cet1Rows.map((r) => Number((r.low_delta * 100).toFixed(1))),
+            data: cet1Rows.map((r) => Number((Number(r.low_delta) * 100).toFixed(1))),
             backgroundColor: cet1SilverGrad,
-            borderColor: PALETTE.silver,
+            borderColor: "#F4F4F5",
             borderWidth: 0,
             borderRadius: 4,
           },
           {
             label: "High Shock (bps)",
-            data: cet1Rows.map((r) => Number((r.high_delta * 100).toFixed(1))),
+            data: cet1Rows.map((r) => Number((Number(r.high_delta) * 100).toFixed(1))),
             backgroundColor: cet1CrimsonGrad,
-            borderColor: PALETTE.crimson,
+            borderColor: "#DC2626",
             borderWidth: 0,
             borderRadius: 4,
           },
