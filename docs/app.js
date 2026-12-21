@@ -6,18 +6,18 @@
   "use strict";
 
   const PALETTE = {
-    red: "#E2211C",
-    redSoft: "rgba(226, 33, 28, 0.78)",
-    skyBlue: "#74ACDF",
-    skyBlueSoft: "rgba(116, 172, 223, 0.78)",
-    green: "#6AA746",
-    greenSoft: "rgba(106, 167, 70, 0.72)",
-    yellow: "#F6B40E",
-    yellowSoft: "rgba(246, 180, 14, 0.72)",
-    textPrimary: "#EEEEEB",
-    textSecondary: "#C7C7B6",
-    textMuted: "#8C8D90",
-    grid: "rgba(199, 199, 182, 0.12)",
+    crimson: "#DC2626",
+    crimsonSoft: "rgba(220, 38, 38, 0.78)",
+    silver: "#A1A1AA",
+    silverBright: "#E4E4E7",
+    silverSoft: "rgba(161, 161, 170, 0.72)",
+    silverMuted: "rgba(161, 161, 170, 0.34)",
+    emerald: "#22C55E",
+    amber: "#F59E0B",
+    textPrimary: "#F4F4F5",
+    textSecondary: "#A1A1AA",
+    textMuted: "#71717A",
+    gridHorizontal: "rgba(255, 255, 255, 0.05)",
   };
 
   const SCENARIO_LABELS = {
@@ -85,7 +85,8 @@
   function ragBadge(status) {
     const s = String(status || "").toUpperCase();
     const cls = s === "PASS" ? "badge-pass" : s === "WATCH" ? "badge-watch" : "badge-fail";
-    return '<span class="badge ' + cls + '">' + s + "</span>";
+    const dotCls = s === "PASS" ? "status-dot-green" : s === "WATCH" ? "status-dot-amber" : "status-dot-red";
+    return '<span class="badge ' + cls + '"><span class="status-dot ' + dotCls + '"></span>' + s + "</span>";
   }
 
   function destroyChart(key) {
@@ -95,39 +96,166 @@
     }
   }
 
-  function baseChartOptions(yTitle) {
+  /* Vertical downward gradient helper for bar charts */
+  function makeVerticalGradient(ctx, topColor, bottomColor) {
+    const height = ctx.canvas.clientHeight || 290;
+    const grad = ctx.createLinearGradient(0, 0, 0, height);
+    grad.addColorStop(0, topColor);
+    grad.addColorStop(1, bottomColor);
+    return grad;
+  }
+
+  /* Horizontal gradient helper for Tornado bar charts */
+  function makeHorizontalGradient(ctx, leftColor, rightColor) {
+    const width = ctx.canvas.clientWidth || 500;
+    const grad = ctx.createLinearGradient(0, 0, width, 0);
+    grad.addColorStop(0, leftColor);
+    grad.addColorStop(1, rightColor);
+    return grad;
+  }
+
+  /* Liquid Glass external tooltip for Chart.js (true CSS backdrop-filter) */
+  function getOrCreateTooltipEl() {
+    let el = document.getElementById("lg-chart-tooltip");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "lg-chart-tooltip";
+      el.className = "lg-tooltip";
+      el.style.opacity = "0";
+      document.body.appendChild(el);
+    }
+    return el;
+  }
+
+  function liquidGlassTooltip(context) {
+    const { chart, tooltip } = context;
+    const tooltipEl = getOrCreateTooltipEl();
+
+    if (tooltip.opacity === 0) {
+      tooltipEl.style.opacity = "0";
+      return;
+    }
+
+    const titleLines = tooltip.title || [];
+    const bodyLines = (tooltip.body || []).map((b) => b.lines);
+
+    let html = "";
+    if (titleLines.length) {
+      html += '<div class="lg-tooltip-title">' + titleLines.join(" - ") + "</div>";
+    }
+
+    bodyLines.forEach((lines, i) => {
+      const colors = tooltip.labelColors[i] || {};
+      const swatch = colors.borderColor || colors.backgroundColor || PALETTE.silver;
+      const raw = lines.join(" ");
+      const colonIdx = raw.lastIndexOf(":");
+      if (colonIdx !== -1) {
+        const label = raw.slice(0, colonIdx).trim();
+        const val = raw.slice(colonIdx + 1).trim();
+        html +=
+          '<div class="lg-tooltip-row">' +
+          '<span class="lg-tooltip-label"><span class="lg-tooltip-swatch" style="background:' +
+          swatch +
+          '"></span>' +
+          label +
+          "</span>" +
+          '<span class="lg-tooltip-val">' +
+          val +
+          "</span></div>";
+      } else {
+        html +=
+          '<div class="lg-tooltip-row"><span class="lg-tooltip-label">' +
+          raw +
+          "</span></div>";
+      }
+    });
+
+    tooltipEl.innerHTML = html;
+
+    const rect = chart.canvas.getBoundingClientRect();
+    const tipWidth = tooltipEl.offsetWidth || 180;
+    const tipHeight = tooltipEl.offsetHeight || 64;
+
+    let left = rect.left + tooltip.caretX + 14;
+    if (left + tipWidth > window.innerWidth - 12) {
+      left = rect.left + tooltip.caretX - tipWidth - 14;
+    }
+    let top = rect.top + tooltip.caretY - tipHeight / 2;
+    if (top < 12) top = 12;
+    if (top + tipHeight > window.innerHeight - 12) {
+      top = window.innerHeight - tipHeight - 12;
+    }
+
+    tooltipEl.style.left = left + "px";
+    tooltipEl.style.top = top + "px";
+    tooltipEl.style.opacity = "1";
+  }
+
+  function baseChartOptions(yTitle, horizontal) {
     return {
       responsive: true,
       maintainAspectRatio: false,
+      animation: {
+        duration: 420,
+        easing: "easeOutQuart",
+      },
+      interaction: {
+        mode: horizontal ? "nearest" : "index",
+        intersect: false,
+      },
       plugins: {
         legend: {
           labels: {
             color: PALETTE.textSecondary,
-            font: { family: "Inter, sans-serif", size: 12 },
-            boxWidth: 12,
+            font: { family: "Inter, sans-serif", size: 11.5, weight: "500" },
+            usePointStyle: true,
+            pointStyle: "circle",
+            boxWidth: 7,
+            boxHeight: 7,
+            padding: 16,
           },
         },
         tooltip: {
-          backgroundColor: "#1A1918",
-          titleColor: PALETTE.textPrimary,
-          bodyColor: PALETTE.textSecondary,
-          borderColor: "#33322D",
-          borderWidth: 1,
+          enabled: false,
+          external: liquidGlassTooltip,
         },
       },
       scales: {
         x: {
-          ticks: { color: PALETTE.textMuted, font: { size: 11 } },
-          grid: { color: PALETTE.grid },
+          border: { display: false },
+          ticks: {
+            color: PALETTE.textMuted,
+            font: { family: "Inter, sans-serif", size: 11 },
+          },
+          grid: {
+            display: Boolean(horizontal),
+            color: PALETTE.gridHorizontal,
+          },
         },
         y: {
-          title: yTitle ? { display: true, text: yTitle, color: PALETTE.textMuted, font: { size: 11 } } : undefined,
-          ticks: { color: PALETTE.textMuted, font: { size: 11 } },
-          grid: { color: PALETTE.grid },
+          border: { display: false },
+          title: yTitle
+            ? {
+                display: true,
+                text: yTitle,
+                color: PALETTE.textMuted,
+                font: { family: "Inter, sans-serif", size: 10.5, weight: "500" },
+              }
+            : undefined,
+          ticks: {
+            color: PALETTE.textMuted,
+            font: { family: "Inter, sans-serif", size: 11 },
+          },
+          grid: {
+            display: !horizontal,
+            color: PALETTE.gridHorizontal,
+          },
         },
       },
     };
   }
+
+  const BAR_RADIUS = { topLeft: 4, topRight: 4, bottomLeft: 0, bottomRight: 0 };
 
   function populateHeroMeta() {
     const cal = snapshot.meta.calibration;
@@ -136,7 +264,10 @@
 
     document.getElementById("meta-balance").textContent = fmtM(cal.drawn_balance, false);
     document.getElementById("meta-loans").textContent = cal.n_loans.toLocaleString() + " loans";
-    document.getElementById("meta-mrm").textContent = val.pass_count + "/" + val.total_models + " PASS";
+    const mrmDot = val.fail_count === 0 && val.watch_count === 0 ? "status-dot-green" : "status-dot-amber";
+    document.getElementById("meta-mrm").innerHTML =
+      '<span class="status-dot ' + mrmDot + '"></span>' +
+      val.pass_count + "/" + val.total_models + " PASS";
     document.getElementById("meta-tests").textContent = tests.total_tests + " pytest checks";
   }
 
@@ -165,8 +296,8 @@
       const breached = ceclCet1 < minFloor || ifrsCet1 < minFloor;
       const statusEl = document.getElementById("kpi-cet1-status");
       statusEl.innerHTML = breached
-        ? '<span class="badge badge-fail">Below ' + minFloor.toFixed(1) + "% floor</span>"
-        : '<span class="badge badge-pass">Above ' + minFloor.toFixed(1) + "% floor</span>";
+        ? '<span class="badge badge-fail"><span class="status-dot status-dot-red"></span>Below ' + minFloor.toFixed(1) + "% floor</span>"
+        : '<span class="badge badge-pass"><span class="status-dot status-dot-green"></span>Above ' + minFloor.toFixed(1) + "% floor</span>";
     }
 
     document.getElementById("scenario-hint").textContent = SCENARIO_HINTS[activeScenario] || "";
@@ -180,6 +311,9 @@
       .filter(Boolean);
 
     const ctx = document.getElementById("chart-scenario-ecl").getContext("2d");
+    const crimsonGrad = makeVerticalGradient(ctx, "rgba(220, 38, 38, 0.92)", "rgba(220, 38, 38, 0.30)");
+    const silverGrad = makeVerticalGradient(ctx, "rgba(228, 228, 231, 0.72)", "rgba(161, 161, 170, 0.20)");
+
     charts.scenarioECL = new Chart(ctx, {
       type: "bar",
       data: {
@@ -188,22 +322,22 @@
           {
             label: "US GAAP CECL ($M)",
             data: rows.map((r) => Number((r.cecl_ecl / 1e6).toFixed(2))),
-            backgroundColor: PALETTE.redSoft,
-            borderColor: PALETTE.red,
-            borderWidth: 1,
-            borderRadius: 4,
+            backgroundColor: crimsonGrad,
+            borderColor: PALETTE.crimson,
+            borderWidth: 0,
+            borderRadius: BAR_RADIUS,
           },
           {
             label: "IFRS 9 ($M)",
             data: rows.map((r) => Number((r.ifrs9_ecl / 1e6).toFixed(2))),
-            backgroundColor: PALETTE.skyBlueSoft,
-            borderColor: PALETTE.skyBlue,
-            borderWidth: 1,
-            borderRadius: 4,
+            backgroundColor: silverGrad,
+            borderColor: PALETTE.silver,
+            borderWidth: 0,
+            borderRadius: BAR_RADIUS,
           },
         ],
       },
-      options: baseChartOptions("Expected Credit Loss ($M)"),
+      options: baseChartOptions("Expected Credit Loss ($M)", false),
     });
   }
 
@@ -214,6 +348,9 @@
 
     const rows = snapshot.segment_attribution.filter((r) => r.scenario === activeScenario);
     const ctx = document.getElementById("chart-segment-ecl").getContext("2d");
+    const crimsonGrad = makeVerticalGradient(ctx, "rgba(220, 38, 38, 0.92)", "rgba(220, 38, 38, 0.30)");
+    const silverGrad = makeVerticalGradient(ctx, "rgba(228, 228, 231, 0.72)", "rgba(161, 161, 170, 0.20)");
+
     charts.segmentECL = new Chart(ctx, {
       type: "bar",
       data: {
@@ -222,22 +359,22 @@
           {
             label: "US GAAP CECL ($M)",
             data: rows.map((r) => Number((r.cecl_ecl / 1e6).toFixed(2))),
-            backgroundColor: PALETTE.redSoft,
-            borderColor: PALETTE.red,
-            borderWidth: 1,
-            borderRadius: 4,
+            backgroundColor: crimsonGrad,
+            borderColor: PALETTE.crimson,
+            borderWidth: 0,
+            borderRadius: BAR_RADIUS,
           },
           {
             label: "IFRS 9 ($M)",
             data: rows.map((r) => Number((r.ifrs9_ecl / 1e6).toFixed(2))),
-            backgroundColor: PALETTE.skyBlueSoft,
-            borderColor: PALETTE.skyBlue,
-            borderWidth: 1,
-            borderRadius: 4,
+            backgroundColor: silverGrad,
+            borderColor: PALETTE.silver,
+            borderWidth: 0,
+            borderRadius: BAR_RADIUS,
           },
         ],
       },
-      options: baseChartOptions("Segment ECL ($M)"),
+      options: baseChartOptions("Segment ECL ($M)", false),
     });
   }
 
@@ -288,33 +425,36 @@
           {
             label: "Base",
             data: base.map((r) => r.unemployment_rate),
-            borderColor: PALETTE.green,
-            backgroundColor: PALETTE.greenSoft,
-            borderWidth: activeScenario === "base" ? 3 : 2,
-            tension: 0.25,
-            pointRadius: 2,
+            borderColor: "rgba(228, 228, 231, 0.55)",
+            backgroundColor: "rgba(228, 228, 231, 0.12)",
+            borderWidth: activeScenario === "base" ? 3 : 1.75,
+            tension: 0.3,
+            pointRadius: 0,
+            pointHoverRadius: 4,
           },
           {
             label: "Adverse",
             data: adverse.map((r) => r.unemployment_rate),
-            borderColor: PALETTE.yellow,
-            backgroundColor: PALETTE.yellowSoft,
+            borderColor: PALETTE.silverBright,
+            backgroundColor: "rgba(255, 255, 255, 0.16)",
             borderWidth: activeScenario === "adverse" ? 3 : 2,
-            tension: 0.25,
-            pointRadius: 2,
+            tension: 0.3,
+            pointRadius: 0,
+            pointHoverRadius: 4,
           },
           {
             label: "Severe",
             data: severe.map((r) => r.unemployment_rate),
-            borderColor: PALETTE.red,
-            backgroundColor: PALETTE.redSoft,
-            borderWidth: activeScenario === "severe" ? 3 : 2,
-            tension: 0.25,
-            pointRadius: 2,
+            borderColor: PALETTE.crimson,
+            backgroundColor: PALETTE.crimsonSoft,
+            borderWidth: activeScenario === "severe" ? 3 : 2.25,
+            tension: 0.3,
+            pointRadius: 0,
+            pointHoverRadius: 4,
           },
         ],
       },
-      options: baseChartOptions("Unemployment Rate (%)"),
+      options: baseChartOptions("Unemployment Rate (%)", false),
     });
   }
 
@@ -327,12 +467,16 @@
     const rows = snapshot.stage_migrations[singleScen] || [];
     const labels = rows.map((r) => "Q" + r.quarter_index);
 
-    const opts = baseChartOptions("Portfolio Share (%)");
+    const opts = baseChartOptions("Portfolio Share (%)", false);
     opts.scales.y.stacked = true;
     opts.scales.y.max = 100;
     opts.scales.x.stacked = true;
 
     const ctx = document.getElementById("chart-stage-migration").getContext("2d");
+    const stage1Grad = makeVerticalGradient(ctx, "rgba(228, 228, 231, 0.34)", "rgba(161, 161, 170, 0.14)");
+    const stage2Grad = makeVerticalGradient(ctx, "rgba(161, 161, 170, 0.72)", "rgba(161, 161, 170, 0.38)");
+    const stage3Grad = makeVerticalGradient(ctx, "rgba(220, 38, 38, 0.92)", "rgba(220, 38, 38, 0.55)");
+
     charts.stageMigration = new Chart(ctx, {
       type: "bar",
       data: {
@@ -341,23 +485,26 @@
           {
             label: "Stage 1 (Performing)",
             data: rows.map((r) => Number((r.stage_1_share * 100).toFixed(2))),
-            backgroundColor: PALETTE.greenSoft,
-            borderColor: PALETTE.green,
-            borderWidth: 1,
+            backgroundColor: stage1Grad,
+            borderColor: "rgba(228, 228, 231, 0.4)",
+            borderWidth: 0,
+            borderRadius: 2,
           },
           {
             label: "Stage 2 (SICR)",
             data: rows.map((r) => Number((r.stage_2_share * 100).toFixed(2))),
-            backgroundColor: PALETTE.yellowSoft,
-            borderColor: PALETTE.yellow,
-            borderWidth: 1,
+            backgroundColor: stage2Grad,
+            borderColor: PALETTE.silver,
+            borderWidth: 0,
+            borderRadius: 2,
           },
           {
             label: "Stage 3 (Impaired)",
             data: rows.map((r) => Number((r.stage_3_share * 100).toFixed(2))),
-            backgroundColor: PALETTE.redSoft,
-            borderColor: PALETTE.red,
-            borderWidth: 1,
+            backgroundColor: stage3Grad,
+            borderColor: PALETTE.crimson,
+            borderWidth: 0,
+            borderRadius: BAR_RADIUS,
           },
         ],
       },
@@ -383,33 +530,35 @@
           {
             label: "CECL CET1 (%)",
             data: rows.map((r) => Number(r.cet1_ratio_cecl_pct.toFixed(2))),
-            borderColor: PALETTE.red,
-            backgroundColor: PALETTE.redSoft,
+            borderColor: PALETTE.crimson,
+            backgroundColor: PALETTE.crimsonSoft,
             borderWidth: 2.5,
-            tension: 0.2,
-            pointRadius: 3,
+            tension: 0.25,
+            pointRadius: 2.5,
+            pointHoverRadius: 5,
           },
           {
             label: "IFRS 9 CET1 (%)",
             data: rows.map((r) => Number(r.cet1_ratio_ifrs9_pct.toFixed(2))),
-            borderColor: PALETTE.skyBlue,
-            backgroundColor: PALETTE.skyBlueSoft,
-            borderWidth: 2.5,
-            tension: 0.2,
-            pointRadius: 3,
+            borderColor: PALETTE.silverBright,
+            backgroundColor: PALETTE.silverSoft,
+            borderWidth: 2.25,
+            tension: 0.25,
+            pointRadius: 2.5,
+            pointHoverRadius: 5,
           },
           {
             label: "Basel III Min + CCB (7.0%)",
             data: rows.map(() => floor),
-            borderColor: PALETTE.yellow,
-            borderDash: [6, 4],
-            borderWidth: 1.5,
+            borderColor: "rgba(255, 255, 255, 0.32)",
+            borderDash: [5, 5],
+            borderWidth: 1.25,
             pointRadius: 0,
             fill: false,
           },
         ],
       },
-      options: baseChartOptions("CET1 Ratio (%)"),
+      options: baseChartOptions("CET1 Ratio (%)", false),
     });
   }
 
@@ -422,6 +571,9 @@
     const labels = rows.map((r) => r.quarter || "Q" + r.quarter_index);
 
     const ctx = document.getElementById("chart-ppnr-prov").getContext("2d");
+    const silverGrad = makeVerticalGradient(ctx, "rgba(228, 228, 231, 0.72)", "rgba(161, 161, 170, 0.20)");
+    const crimsonGrad = makeVerticalGradient(ctx, "rgba(220, 38, 38, 0.92)", "rgba(220, 38, 38, 0.30)");
+
     charts.ppnrProv = new Chart(ctx, {
       type: "bar",
       data: {
@@ -430,22 +582,22 @@
           {
             label: "PPNR ($M)",
             data: rows.map((r) => Number((r.ppnr / 1e6).toFixed(2))),
-            backgroundColor: PALETTE.greenSoft,
-            borderColor: PALETTE.green,
-            borderWidth: 1,
-            borderRadius: 3,
+            backgroundColor: silverGrad,
+            borderColor: PALETTE.silver,
+            borderWidth: 0,
+            borderRadius: BAR_RADIUS,
           },
           {
             label: "CECL Provision ($M)",
             data: rows.map((r) => Number((r.provision_cecl / 1e6).toFixed(2))),
-            backgroundColor: PALETTE.redSoft,
-            borderColor: PALETTE.red,
-            borderWidth: 1,
-            borderRadius: 3,
+            backgroundColor: crimsonGrad,
+            borderColor: PALETTE.crimson,
+            borderWidth: 0,
+            borderRadius: BAR_RADIUS,
           },
         ],
       },
-      options: baseChartOptions("Quarterly Amount ($M)"),
+      options: baseChartOptions("Quarterly Amount ($M)", false),
     });
   }
 
@@ -477,69 +629,85 @@
   function renderTornadoCharts() {
     destroyChart("tornadoCecl");
     const ceclRows = snapshot.validation.cecl_tornado;
-    const ceclOpts = baseChartOptions(null);
+    const ceclOpts = baseChartOptions(null, true);
     ceclOpts.indexAxis = "y";
-    ceclOpts.scales.x.title = { display: true, text: "CECL ECL Delta ($M)", color: PALETTE.textMuted, font: { size: 11 } };
+    ceclOpts.scales.x.title = {
+      display: true,
+      text: "CECL ECL Delta ($M)",
+      color: PALETTE.textMuted,
+      font: { family: "Inter, sans-serif", size: 10.5, weight: "500" },
+    };
 
-    charts.tornadoCecl = new Chart(
-      document.getElementById("chart-tornado-cecl").getContext("2d"),
-      {
-        type: "bar",
-        data: {
-          labels: ceclRows.map((r) => r.driver),
-          datasets: [
-            {
-              label: "Downside / Low Shock ($M)",
-              data: ceclRows.map((r) => Number((r.low_delta / 1e6).toFixed(2))),
-              backgroundColor: PALETTE.skyBlueSoft,
-              borderColor: PALETTE.skyBlue,
-              borderWidth: 1,
-            },
-            {
-              label: "Upside / High Shock ($M)",
-              data: ceclRows.map((r) => Number((r.high_delta / 1e6).toFixed(2))),
-              backgroundColor: PALETTE.redSoft,
-              borderColor: PALETTE.red,
-              borderWidth: 1,
-            },
-          ],
-        },
-        options: ceclOpts,
-      }
-    );
+    const ceclCtx = document.getElementById("chart-tornado-cecl").getContext("2d");
+    const ceclSilverGrad = makeHorizontalGradient(ceclCtx, "rgba(161, 161, 170, 0.28)", "rgba(228, 228, 231, 0.78)");
+    const ceclCrimsonGrad = makeHorizontalGradient(ceclCtx, "rgba(220, 38, 38, 0.35)", "rgba(220, 38, 38, 0.92)");
+
+    charts.tornadoCecl = new Chart(ceclCtx, {
+      type: "bar",
+      data: {
+        labels: ceclRows.map((r) => r.driver),
+        datasets: [
+          {
+            label: "Downside / Low Shock ($M)",
+            data: ceclRows.map((r) => Number((r.low_delta / 1e6).toFixed(2))),
+            backgroundColor: ceclSilverGrad,
+            borderColor: PALETTE.silver,
+            borderWidth: 0,
+            borderRadius: 4,
+          },
+          {
+            label: "Upside / High Shock ($M)",
+            data: ceclRows.map((r) => Number((r.high_delta / 1e6).toFixed(2))),
+            backgroundColor: ceclCrimsonGrad,
+            borderColor: PALETTE.crimson,
+            borderWidth: 0,
+            borderRadius: 4,
+          },
+        ],
+      },
+      options: ceclOpts,
+    });
 
     destroyChart("tornadoCet1");
     const cet1Rows = snapshot.validation.cet1_tornado;
-    const cet1Opts = baseChartOptions(null);
+    const cet1Opts = baseChartOptions(null, true);
     cet1Opts.indexAxis = "y";
-    cet1Opts.scales.x.title = { display: true, text: "Severe Trough CET1 Delta (bps)", color: PALETTE.textMuted, font: { size: 11 } };
+    cet1Opts.scales.x.title = {
+      display: true,
+      text: "Severe Trough CET1 Delta (bps)",
+      color: PALETTE.textMuted,
+      font: { family: "Inter, sans-serif", size: 10.5, weight: "500" },
+    };
 
-    charts.tornadoCet1 = new Chart(
-      document.getElementById("chart-tornado-cet1").getContext("2d"),
-      {
-        type: "bar",
-        data: {
-          labels: cet1Rows.map((r) => r.driver),
-          datasets: [
-            {
-              label: "Low Shock (bps)",
-              data: cet1Rows.map((r) => Number((r.low_delta * 100).toFixed(1))),
-              backgroundColor: PALETTE.greenSoft,
-              borderColor: PALETTE.green,
-              borderWidth: 1,
-            },
-            {
-              label: "High Shock (bps)",
-              data: cet1Rows.map((r) => Number((r.high_delta * 100).toFixed(1))),
-              backgroundColor: PALETTE.redSoft,
-              borderColor: PALETTE.red,
-              borderWidth: 1,
-            },
-          ],
-        },
-        options: cet1Opts,
-      }
-    );
+    const cet1Ctx = document.getElementById("chart-tornado-cet1").getContext("2d");
+    const cet1SilverGrad = makeHorizontalGradient(cet1Ctx, "rgba(161, 161, 170, 0.28)", "rgba(228, 228, 231, 0.78)");
+    const cet1CrimsonGrad = makeHorizontalGradient(cet1Ctx, "rgba(220, 38, 38, 0.92)", "rgba(220, 38, 38, 0.35)");
+
+    charts.tornadoCet1 = new Chart(cet1Ctx, {
+      type: "bar",
+      data: {
+        labels: cet1Rows.map((r) => r.driver),
+        datasets: [
+          {
+            label: "Low Shock (bps)",
+            data: cet1Rows.map((r) => Number((r.low_delta * 100).toFixed(1))),
+            backgroundColor: cet1SilverGrad,
+            borderColor: PALETTE.silver,
+            borderWidth: 0,
+            borderRadius: 4,
+          },
+          {
+            label: "High Shock (bps)",
+            data: cet1Rows.map((r) => Number((r.high_delta * 100).toFixed(1))),
+            backgroundColor: cet1CrimsonGrad,
+            borderColor: PALETTE.crimson,
+            borderWidth: 0,
+            borderRadius: 4,
+          },
+        ],
+      },
+      options: cet1Opts,
+    });
   }
 
   function renderMRMTables() {
@@ -581,10 +749,10 @@
     const ts = snapshot.meta.test_suite;
     const testEl = document.getElementById("test-suite-summary");
     testEl.innerHTML =
-      '<p style="margin-top:0;color:var(--text-secondary);font-size:12.5px;">' +
+      '<p style="margin-top:0;color:var(--text-secondary);font-size:12.5px;line-height:1.6;">' +
       ts.note +
       "</p>" +
-      '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;">' +
+      '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;">' +
       ts.test_files
         .map((f) => '<span class="badge badge-info" style="text-transform:none;">' + f + "</span>")
         .join("") +
@@ -607,7 +775,9 @@
     container.addEventListener("click", function (ev) {
       const btn = ev.target.closest("button[data-scenario]");
       if (!btn) return;
-      activeScenario = btn.getAttribute("data-scenario");
+      const next = btn.getAttribute("data-scenario");
+      if (next === activeScenario) return;
+      activeScenario = next;
       container.querySelectorAll("button").forEach((b) => {
         const isActive = b === btn;
         b.classList.toggle("active", isActive);
@@ -638,7 +808,6 @@
         "Failed to load data/showcase_snapshot.json (" +
         err.message +
         "). Serve docs/ over HTTP or open via GitHub Pages.";
-      banner.style.borderColor = PALETTE.red;
       banner.style.color = PALETTE.textPrimary;
     }
   }

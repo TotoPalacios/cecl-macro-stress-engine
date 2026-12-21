@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
     rel="stylesheet"
   />
   <link rel="stylesheet" href="styles.css" />
@@ -19,13 +19,19 @@
   <script src="app.js" defer></script>
 </head>
 <body>
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="ambient-blob ambient-blob-crimson"></div>
+    <div class="ambient-blob ambient-blob-silver"></div>
+    <div class="ambient-blob ambient-blob-crimson-low"></div>
+  </div>
+
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand">
         <div class="brand-mark" aria-hidden="true"></div>
         <div>
           <div class="brand-title">cecl-macro-stress-engine</div>
-          <div class="brand-subtitle">US GAAP CECL (ASC 326) vs. IFRS 9 Stress Testing &amp; MRM Showcase</div>
+          <div class="brand-subtitle">US GAAP CECL (ASC 326) vs. IFRS 9 Stress Testing &amp; MRM</div>
         </div>
       </div>
       <nav class="topbar-nav" aria-label="Primary">
@@ -50,10 +56,10 @@
     </div>
 
     <section class="hero">
-      <div>
+      <div class="hero-copy">
         <div class="hero-eyebrow">
           <span>Static Precomputed Snapshot</span>
-          <span>-</span>
+          <span class="eyebrow-sep">-</span>
           <span>No Clone Required</span>
         </div>
         <h1>CECL (ASC 326) &amp; IFRS 9 Macro Stress Engine</h1>
@@ -87,7 +93,7 @@
     <section class="control-bar" aria-label="Scenario selector">
       <div class="control-group">
         <span class="control-label">Active Scenario</span>
-        <div class="scenario-pills" id="scenario-pills" role="tablist">
+        <div class="scenario-segmented" id="scenario-pills" role="tablist">
           <button type="button" class="scenario-btn active" data-scenario="weighted" role="tab" aria-selected="true">
             Weighted (50/35/15)
           </button>
@@ -108,27 +114,27 @@
     </section>
 
     <section class="kpi-grid" aria-label="Key metrics">
-      <article class="kpi-card kpi-accent-red">
+      <article class="kpi-card">
         <div class="kpi-label">US GAAP CECL ECL</div>
         <div class="kpi-value num" id="kpi-cecl-ecl">--</div>
         <div class="kpi-sub num" id="kpi-cecl-cov">Coverage: --</div>
       </article>
-      <article class="kpi-card kpi-accent-blue">
+      <article class="kpi-card">
         <div class="kpi-label">IFRS 9 ECL</div>
         <div class="kpi-value num" id="kpi-ifrs9-ecl">--</div>
         <div class="kpi-sub num" id="kpi-ifrs9-cov">Coverage: --</div>
       </article>
-      <article class="kpi-card kpi-accent-yellow">
+      <article class="kpi-card">
         <div class="kpi-label">CECL - IFRS 9 Gap</div>
         <div class="kpi-value num" id="kpi-gap">--</div>
         <div class="kpi-sub num" id="kpi-gap-bps">Spread: --</div>
       </article>
-      <article class="kpi-card kpi-accent-yellow">
+      <article class="kpi-card">
         <div class="kpi-label">IFRS 9 SICR Cliff</div>
         <div class="kpi-value num" id="kpi-sicr">--</div>
         <div class="kpi-sub">Stage 1 to Stage 2 jump</div>
       </article>
-      <article class="kpi-card kpi-accent-green">
+      <article class="kpi-card">
         <div class="kpi-label">Trough CET1 (CECL / IFRS 9)</div>
         <div class="kpi-value num" id="kpi-cet1">--</div>
         <div class="kpi-sub" id="kpi-cet1-status">vs. 7.0% Basel III Min + CCB</div>
@@ -142,7 +148,7 @@
         <p>Loan-level EIR-discounted Expected Credit Losses across macro regimes and portfolio segments.</p>
       </div>
 
-      <div class="grid-2" style="margin-bottom: 16px;">
+      <div class="grid-2 section-gap">
         <div class="card">
           <h3 class="card-title">Scenario Reserve Comparison (CECL vs. IFRS 9)</h3>
           <p class="card-subtitle">Total ECL ($M) across TTC Baseline, Base, Adverse, Severe, and Weighted scenarios.</p>
@@ -215,7 +221,7 @@
         <p>Reconciled Beginning ACL + Provision - Gross Charge-Offs + Recoveries = Ending ACL and CET1 path.</p>
       </div>
 
-      <div class="grid-2" style="margin-bottom: 16px;">
+      <div class="grid-2 section-gap">
         <div class="card">
           <h3 class="card-title">CET1 Capital Ratio Trajectory (<span id="cet1-scenario-label">Weighted</span>)</h3>
           <p class="card-subtitle">Quarterly CET1 ratio (%) under CECL vs. IFRS 9 against the 7.0% Basel III Min + CCB floor.</p>
@@ -261,7 +267,7 @@
         <p>Chronological 44Q train / 16Q OOT holdout backtest, 60Q OLS residual diagnostics, OAT Tornado sensitivity, and pytest coverage.</p>
       </div>
 
-      <div class="grid-2" style="margin-bottom: 16px;">
+      <div class="grid-2 section-gap">
         <div class="card">
           <h3 class="card-title">OAT Tornado: Weighted CECL ECL Sensitivity</h3>
           <p class="card-subtitle">Reserve delta ($M) from standardized low/high shocks around the calibrated baseline.</p>
@@ -278,7 +284,7 @@
         </div>
       </div>
 
-      <div class="card" style="margin-bottom: 16px;">
+      <div class="card section-gap">
         <h3 class="card-title">9-Model Econometric Satellite Validation Scorecard</h3>
         <p class="card-subtitle">
           PASS requires all 6 configured gates simultaneously: DW in [1.35, 2.65], Max VIF &lt;= 5.0, JB p &gt;= 0.05, BP p &gt;= 0.05, OOT MAPE &lt;= 20%, OOT/IS RMSE &lt;= 2.2x.
@@ -366,7 +372,7 @@
     </section>
 
     <footer class="footer">
-      <div>cecl-macro-stress-engine - Static GitHub Pages Showcase (CARP Dark Mode)</div>
+      <div>cecl-macro-stress-engine - Static GitHub Pages Showcase</div>
       <div>
         Source: <a href="https://github.com/TotoPalacios/cecl-macro-stress-engine" target="_blank" rel="noopener noreferrer">github.com/TotoPalacios/cecl-macro-stress-engine</a>
       </div>
