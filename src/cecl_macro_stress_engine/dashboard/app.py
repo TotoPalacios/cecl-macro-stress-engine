@@ -25,6 +25,13 @@ from cecl_macro_stress_engine.credit_models import (
     CreditModelConfig,
     project_stage_distribution,
 )
+from cecl_macro_stress_engine.dashboard.theme import (
+    AMBIENT_WAVE_HTML,
+    CARP_PALETTE,
+    LIQUID_GLASS_CSS,
+    LIQUID_GLASS_PALETTE,
+    apply_liquid_glass_layout,
+)
 from cecl_macro_stress_engine.data_generator import (
     VALID_SEGMENTS,
     PortfolioConfig,
@@ -48,26 +55,6 @@ from cecl_macro_stress_engine.validation import (
     run_oot_backtest_and_diagnostics,
     run_tornado_sensitivity,
 )
-
-# Unified CARP Visual Identity Palette (Dark Mode)
-CARP_PALETTE: dict[str, str] = {
-    "bg_canvas": "#111111",                 # Main Background / Deep Neutral Rich Black
-    "bg_canvas_warm": "#1A1A14",            # Optional Warmer Olive-Stone Canvas
-    "surface": "#262524",                   # Primary Surface / Charcoal
-    "card_border": "rgba(80, 79, 62, 0.30)",  # Subtle Warm-Edged Card Border
-    "border": "#21201D",                    # Inner Gridlines / Structural Hairlines
-    "muted_surface": "#504F3E",             # Olive Charcoal Muted
-    "text_primary": "#EEEEEB",              # Off White
-    "text_secondary": "#C7C7B6",            # Stone
-    "text_muted": "#7A7B7E",                # Steel Gray
-    "red": "#E2211C",                       # CARP Red (Primary CTA / Severe / CECL)
-    "bright_red": "#EE1B2C",                # Bright Red (Hover / Threshold Breach)
-    "deep_red": "#881E1A",                  # Deep Red / Burgundy Accent
-    "navy": "#232D4F",                      # Navy Blue (Header / Callout Contrast)
-    "green": "#6AA746",                     # Accent Green (Pass / Base / Stage 1)
-    "yellow": "#F6B40E",                    # Accent Yellow (Warning / Adverse / Stage 2)
-    "sky_blue": "#74ACDF",                  # Sky Blue (Info / IFRS 9 / Weighted)
-}
 
 # Global Display Label Mappings (zero raw snake_case in UI)
 SCENARIO_LABELS: dict[str, str] = {
@@ -129,11 +116,11 @@ def _format_feature_label(value: str) -> str:
 
 
 SCENARIO_COLORS: dict[str, str] = {
-    "ttc_baseline": CARP_PALETTE["text_muted"],
-    "base": CARP_PALETTE["green"],
-    "adverse": CARP_PALETTE["yellow"],
-    "severe": CARP_PALETTE["red"],
-    "weighted": CARP_PALETTE["sky_blue"],
+    "ttc_baseline": LIQUID_GLASS_PALETTE["text_muted"],
+    "base": "rgba(228, 228, 231, 0.58)",
+    "adverse": LIQUID_GLASS_PALETTE["silver_bright"],
+    "severe": LIQUID_GLASS_PALETTE["red"],
+    "weighted": LIQUID_GLASS_PALETTE["silver_mid"],
 }
 
 SCENARIO_DISPLAY_COLORS: dict[str, str] = {
@@ -141,180 +128,12 @@ SCENARIO_DISPLAY_COLORS: dict[str, str] = {
 }
 
 STAGE_COLORS: dict[str, str] = {
-    "Stage 1": CARP_PALETTE["green"],
-    "Stage 2": CARP_PALETTE["yellow"],
-    "Stage 3": CARP_PALETTE["red"],
+    "Stage 1": "#E4E4E7",
+    "Stage 2": "#A1A1AA",
+    "Stage 3": "#DC2626",
 }
 
-CARP_CSS = """
-<style>
-    :root {
-        --bg-canvas: #111111;
-        --bg-canvas-warm: #1A1A14;
-        --surface-card: #262524;
-        --border-card: rgba(80, 79, 62, 0.30);
-        --border-hairline: #21201D;
-    }
-
-    /* Main canvas and typography */
-    html, body, .stApp {
-        background-color: var(--bg-canvas);
-        color: #EEEEEB;
-    }
-    [data-testid="stHeader"] {
-        background-color: rgba(17, 17, 17, 0.88);
-        border-bottom: 1px solid var(--border-hairline);
-    }
-    h1, h2, h3, h4 {
-        color: #EEEEEB !important;
-        letter-spacing: -0.01em;
-    }
-    p, label, .stCaption, [data-testid="stCaptionContainer"] {
-        color: #C7C7B6 !important;
-    }
-    small, .carp-muted {
-        color: #7A7B7E !important;
-    }
-
-    /* Sidebar surface */
-    [data-testid="stSidebar"] {
-        background-color: var(--surface-card);
-        border-right: 1px solid var(--border-card);
-    }
-    [data-testid="stSidebar"] hr, hr {
-        border-color: var(--border-card);
-    }
-
-    /* Executive Rich Black to Burgundy header banner */
-    .carp-banner {
-        background: linear-gradient(90deg, #111111 0%, #111111 55%, #881E1A 100%);
-        border: 1px solid var(--border-card);
-        border-left: 4px solid #E2211C;
-        border-radius: 10px;
-        padding: 1.15rem 1.4rem;
-        margin-bottom: 1.1rem;
-        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
-    }
-    .carp-banner-title {
-        color: #EEEEEB;
-        font-size: 1.65rem;
-        font-weight: 700;
-        margin: 0 0 0.25rem 0;
-    }
-    .carp-banner-sub {
-        color: #C7C7B6;
-        font-size: 0.92rem;
-        margin: 0 0 0.65rem 0;
-    }
-    .carp-badge-row {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.5rem;
-        align-items: center;
-    }
-    .carp-badge {
-        display: inline-block;
-        padding: 0.2rem 0.65rem;
-        border-radius: 999px;
-        font-size: 0.78rem;
-        font-weight: 600;
-        border: 1px solid var(--border-hairline);
-    }
-    .carp-badge-pass {
-        background-color: rgba(106, 167, 70, 0.18);
-        color: #6AA746;
-        border-color: #6AA746;
-    }
-    .carp-badge-warn {
-        background-color: rgba(246, 180, 14, 0.18);
-        color: #F6B40E;
-        border-color: #F6B40E;
-    }
-    .carp-badge-breach {
-        background-color: rgba(226, 33, 28, 0.22);
-        color: #EE1B2C;
-        border-color: #E2211C;
-    }
-    .carp-badge-info {
-        background-color: rgba(116, 172, 223, 0.16);
-        color: #74ACDF;
-        border-color: #74ACDF;
-    }
-    .carp-badge-neutral {
-        background-color: rgba(80, 79, 62, 0.45);
-        color: #C7C7B6;
-        border-color: #504F3E;
-    }
-
-    /* Elevated KPI cards */
-    [data-testid="stMetric"] {
-        background-color: var(--surface-card);
-        border: 1px solid var(--border-card);
-        border-top: 3px solid #504F3E;
-        border-radius: 8px;
-        padding: 0.85rem 1rem;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.32);
-    }
-    [data-testid="stMetricLabel"] {
-        color: #C7C7B6 !important;
-        font-weight: 600;
-    }
-    [data-testid="stMetricValue"] {
-        color: #EEEEEB !important;
-    }
-
-    /* Elevated Chart Containers, Expanders & DataFrames */
-    [data-testid="stPlotlyChart"], [data-testid="stExpander"], [data-testid="stDataFrame"] {
-        background-color: var(--surface-card);
-        border: 1px solid var(--border-card);
-        border-radius: 8px;
-    }
-    [data-testid="stPlotlyChart"] {
-        padding: 0.35rem 0.5rem;
-    }
-
-    /* Tabs */
-    .stTabs [data-baseweb="tab-list"] {
-        gap: 0.4rem;
-        border-bottom: 1px solid var(--border-hairline);
-    }
-    .stTabs [data-baseweb="tab"] {
-        background-color: var(--surface-card);
-        color: #C7C7B6;
-        border: 1px solid var(--border-card);
-        border-bottom: none;
-        border-radius: 6px 6px 0 0;
-        padding: 0.45rem 0.95rem;
-    }
-    .stTabs [data-baseweb="tab"]:hover {
-        background-color: #504F3E;
-        color: #EEEEEB;
-    }
-    .stTabs [aria-selected="true"] {
-        background-color: #232D4F !important;
-        color: #EEEEEB !important;
-        border-top: 2px solid #E2211C !important;
-    }
-
-    /* Primary CTAs & Download Buttons */
-    .stButton > button, .stDownloadButton > button {
-        background-color: #E2211C;
-        color: #EEEEEB;
-        border: 1px solid #881E1A;
-        border-radius: 6px;
-        font-weight: 600;
-        transition: background-color 0.15s ease, border-color 0.15s ease;
-    }
-    .stButton > button:hover, .stDownloadButton > button:hover {
-        background-color: #EE1B2C;
-        border-color: #EE1B2C;
-        color: #EEEEEB;
-    }
-    .stButton > button:focus, .stDownloadButton > button:focus {
-        box-shadow: 0 0 0 2px rgba(226, 33, 28, 0.45);
-    }
-</style>
-"""
+CARP_CSS = AMBIENT_WAVE_HTML + LIQUID_GLASS_CSS
 
 
 def _apply_carp_layout(
@@ -325,59 +144,18 @@ def _apply_carp_layout(
     xaxis_title: str | None = None,
     yaxis_title: str | None = None,
     legend_title: str | None = None,
+    horizontal_bars: bool = False,
 ) -> go.Figure:
-    """Apply unified CARP Dark Mode layout styling with generous margins and automargin."""
-    layout_kwargs: dict[str, object] = {
-        "height": height,
-        "paper_bgcolor": "rgba(0,0,0,0)",
-        "plot_bgcolor": CARP_PALETTE["surface"],
-        "font": {"color": CARP_PALETTE["text_primary"]},
-        "margin": {"l": 55, "r": 40, "t": 54 if title else 40, "b": 55},
-        "xaxis": {
-            "gridcolor": CARP_PALETTE["border"],
-            "linecolor": CARP_PALETTE["border"],
-            "zerolinecolor": CARP_PALETTE["muted_surface"],
-            "tickfont": {"color": CARP_PALETTE["text_secondary"]},
-            "title_font": {"color": CARP_PALETTE["text_secondary"]},
-            "automargin": True,
-        },
-        "yaxis": {
-            "gridcolor": CARP_PALETTE["border"],
-            "linecolor": CARP_PALETTE["border"],
-            "zerolinecolor": CARP_PALETTE["muted_surface"],
-            "tickfont": {"color": CARP_PALETTE["text_secondary"]},
-            "title_font": {"color": CARP_PALETTE["text_secondary"]},
-            "automargin": True,
-        },
-        "legend": {
-            "font": {"color": CARP_PALETTE["text_secondary"]},
-            "title_font": {"color": CARP_PALETTE["text_primary"]},
-            "bgcolor": "rgba(38, 37, 36, 0.65)",
-            "bordercolor": CARP_PALETTE["border"],
-            "borderwidth": 1,
-        },
-        "hoverlabel": {
-            "bgcolor": CARP_PALETTE["navy"],
-            "bordercolor": CARP_PALETTE["muted_surface"],
-            "font": {"color": CARP_PALETTE["text_primary"]},
-        },
-    }
-    if title is not None:
-        layout_kwargs["title"] = {
-            "text": title,
-            "font": {"color": CARP_PALETTE["text_primary"], "size": 15},
-        }
-    if xaxis_title is not None:
-        layout_kwargs["xaxis"]["title"] = xaxis_title  # type: ignore[index]
-    if yaxis_title is not None:
-        layout_kwargs["yaxis"]["title"] = yaxis_title  # type: ignore[index]
-    if legend_title is not None:
-        layout_kwargs["legend"]["title"] = {"text": legend_title}  # type: ignore[index]
-
-    fig.update_layout(**layout_kwargs)
-    fig.update_xaxes(automargin=True)
-    fig.update_yaxes(automargin=True)
-    return fig
+    """Apply unified Liquid Glass layout styling with generous margins and automargin."""
+    return apply_liquid_glass_layout(
+        fig,
+        height=height,
+        title=title,
+        xaxis_title=xaxis_title,
+        yaxis_title=yaxis_title,
+        legend_title=legend_title,
+        horizontal_bars=horizontal_bars,
+    )
 
 
 def _apply_quarterly_xaxis(
@@ -882,7 +660,7 @@ def _build_tornado_figure(
             ),
         )
     )
-    fig.add_vline(x=0.0, line_width=1.5, line_color=CARP_PALETTE["text_muted"])
+    fig.add_vline(x=0.0, line_width=1.2, line_color=LIQUID_GLASS_PALETTE["muted_surface"])
     fig.update_layout(barmode="overlay")
     _apply_carp_layout(
         fig,
@@ -891,6 +669,7 @@ def _build_tornado_figure(
         xaxis_title=xaxis_title,
         yaxis_title="",
         legend_title="Shock Direction",
+        horizontal_bars=True,
     )
     return fig
 
@@ -968,30 +747,42 @@ def main() -> None:
     sev_trough_cet1 = float(sev_exec["trough_cet1_cecl_pct"])
     if sev_trough_cet1 >= 8.5:
         cet1_badge_cls = "carp-badge-pass"
+        cet1_dot_cls = "status-dot-green"
         cet1_badge_txt = f"SEVERE CET1 BUFFER PASS ({sev_trough_cet1:.2f}%)"
     elif sev_trough_cet1 >= 7.0:
         cet1_badge_cls = "carp-badge-warn"
+        cet1_dot_cls = "status-dot-amber"
         cet1_badge_txt = f"SEVERE CET1 WATCH ({sev_trough_cet1:.2f}%)"
     else:
         cet1_badge_cls = "carp-badge-breach"
+        cet1_dot_cls = "status-dot-red"
         cet1_badge_txt = f"SEVERE CET1 BREACH < 7.0% ({sev_trough_cet1:.2f}%)"
 
     migrated_pct = float(w_row["migrated_1_to_2_share_pct"])
     sicr_badge_cls = "carp-badge-warn" if migrated_pct >= 15.0 else "carp-badge-pass"
+    sicr_dot_cls = "status-dot-amber" if migrated_pct >= 15.0 else "status-dot-green"
 
     st.markdown(
         f"""
         <div class="carp-banner">
+            <div class="lg-eyebrow">
+                <span>Live Python Simulator</span>
+                <span class="lg-eyebrow-sep">-</span>
+                <span>Interactive Stress Engine</span>
+            </div>
             <div class="carp-banner-title">
-                CECL (ASC 326) &amp; IFRS 9 Macroeconomic Stress Testing Engine
+                CECL (ASC 326) &amp; IFRS 9 Macro Stress Engine
             </div>
             <div class="carp-banner-sub">
                 Institutional Provisioning, SICR Stage Migration, ACL Roll-Forward,
                 and P&amp;L / CET1 Capital Sensitivity Simulator
             </div>
             <div class="carp-badge-row">
-                <span class="carp-badge {cet1_badge_cls}">{cet1_badge_txt}</span>
+                <span class="carp-badge {cet1_badge_cls}">
+                    <span class="status-dot {cet1_dot_cls}"></span>{cet1_badge_txt}
+                </span>
                 <span class="carp-badge {sicr_badge_cls}">
+                    <span class="status-dot {sicr_dot_cls}"></span>
                     WEIGHTED SICR S1-&gt;S2: {migrated_pct:.1f}% BAL.
                 </span>
                 <span class="carp-badge carp-badge-info">
@@ -1117,12 +908,12 @@ def main() -> None:
                     cliponaxis=False,
                     textfont={"color": CARP_PALETTE["text_primary"]},
                     connector={"line": {"color": CARP_PALETTE["muted_surface"], "width": 1.2}},
-                    increasing={"marker": {"color": CARP_PALETTE["red"]}},
-                    decreasing={"marker": {"color": CARP_PALETTE["green"]}},
+                    increasing={"marker": {"color": LIQUID_GLASS_PALETTE["red"]}},
+                    decreasing={"marker": {"color": LIQUID_GLASS_PALETTE["green"]}},
                     totals={
                         "marker": {
-                            "color": CARP_PALETTE["navy"],
-                            "line": {"color": CARP_PALETTE["sky_blue"], "width": 1.5},
+                            "color": LIQUID_GLASS_PALETTE["silver_mid"],
+                            "line": {"color": LIQUID_GLASS_PALETTE["silver_bright"], "width": 1.2},
                         }
                     },
                     hovertemplate="<b>%{x}</b><br>$%{y:,.0f}<extra></extra>",
@@ -1322,7 +1113,7 @@ def main() -> None:
                     x=pnl_view["quarter"],
                     y=pnl_view["ppnr"],
                     name="PPNR",
-                    marker_color=CARP_PALETTE["green"],
+                    marker_color=LIQUID_GLASS_PALETTE["silver_bright"],
                     hovertemplate="<b>%{x}</b><br>PPNR: $%{y:,.0f}<extra></extra>",
                 )
             )
@@ -1331,7 +1122,7 @@ def main() -> None:
                     x=pnl_view["quarter"],
                     y=pnl_view["provision_cecl"],
                     name="CECL Provision",
-                    marker_color=CARP_PALETTE["red"],
+                    marker_color=LIQUID_GLASS_PALETTE["red"],
                     hovertemplate="<b>%{x}</b><br>CECL Provision: $%{y:,.0f}<extra></extra>",
                 )
             )
@@ -1340,7 +1131,7 @@ def main() -> None:
                     x=pnl_view["quarter"],
                     y=pnl_view["provision_ifrs9"],
                     name="IFRS 9 Provision",
-                    marker_color=CARP_PALETTE["sky_blue"],
+                    marker_color=LIQUID_GLASS_PALETTE["silver"],
                     hovertemplate="<b>%{x}</b><br>IFRS 9 Provision: $%{y:,.0f}<extra></extra>",
                 )
             )
@@ -1363,7 +1154,7 @@ def main() -> None:
                     y=pnl_view["cet1_ratio_cecl_pct"],
                     mode="lines+markers",
                     name="CET1 Ratio (CECL)",
-                    line={"color": CARP_PALETTE["red"], "width": 3},
+                    line={"color": LIQUID_GLASS_PALETTE["red"], "width": 2.8},
                     hovertemplate="<b>%{x}</b><br>CECL CET1: %{y:.2f}%<extra></extra>",
                 )
             )
@@ -1373,16 +1164,16 @@ def main() -> None:
                     y=pnl_view["cet1_ratio_ifrs9_pct"],
                     mode="lines+markers",
                     name="CET1 Ratio (IFRS 9)",
-                    line={"color": CARP_PALETTE["sky_blue"], "width": 3, "dash": "dash"},
+                    line={"color": LIQUID_GLASS_PALETTE["silver_bright"], "width": 2.4},
                     hovertemplate="<b>%{x}</b><br>IFRS 9 CET1: %{y:.2f}%<extra></extra>",
                 )
             )
             fig_cet1.add_hline(
                 y=7.0,
                 line_dash="dash",
-                line_color=CARP_PALETTE["bright_red"],
+                line_color="rgba(255, 255, 255, 0.36)",
                 annotation_text="7.0% Basel III Min + CCB",
-                annotation_font_color=CARP_PALETTE["bright_red"],
+                annotation_font_color=LIQUID_GLASS_PALETTE["text_secondary"],
             )
             _apply_carp_layout(fig_cet1, height=370, yaxis_title="CET1 Ratio (%)")
             _apply_quarterly_xaxis(
@@ -1432,9 +1223,15 @@ def main() -> None:
         st.markdown(
             f"""
             <div class="carp-badge-row" style="margin-bottom: 0.9rem;">
-                <span class="carp-badge carp-badge-pass">MRM PASS: {n_pass}/9</span>
-                <span class="carp-badge carp-badge-warn">WATCH: {n_watch}/9</span>
-                <span class="carp-badge carp-badge-breach">FAIL: {n_fail}/9</span>
+                <span class="carp-badge carp-badge-pass">
+                    <span class="status-dot status-dot-green"></span>MRM PASS: {n_pass}/9
+                </span>
+                <span class="carp-badge carp-badge-warn">
+                    <span class="status-dot status-dot-amber"></span>WATCH: {n_watch}/9
+                </span>
+                <span class="carp-badge carp-badge-breach">
+                    <span class="status-dot status-dot-red"></span>FAIL: {n_fail}/9
+                </span>
                 {vif_badges}
             </div>
             """,
@@ -1477,8 +1274,8 @@ def main() -> None:
                 y=bt_view["actual"] * 100.0,
                 mode="lines+markers",
                 name="Realized Actual (%)",
-                line={"color": CARP_PALETTE["text_primary"], "width": 2.4},
-                marker={"size": 5, "color": CARP_PALETTE["sky_blue"]},
+                line={"color": LIQUID_GLASS_PALETTE["silver_bright"], "width": 2.4},
+                marker={"size": 5, "color": LIQUID_GLASS_PALETTE["silver_mid"]},
                 hovertemplate="<b>%{x}</b><br>Actual: %{y:.2f}%<extra></extra>",
             )
         )
@@ -1488,24 +1285,24 @@ def main() -> None:
                 y=bt_view["predicted"] * 100.0,
                 mode="lines",
                 name="Satellite Model Predicted (%)",
-                line={"color": CARP_PALETTE["red"], "width": 2.8, "dash": "dash"},
+                line={"color": LIQUID_GLASS_PALETTE["red"], "width": 2.8, "dash": "dash"},
                 hovertemplate="<b>%{x}</b><br>Predicted: %{y:.2f}%<extra></extra>",
             )
         )
         fig_bt.add_vrect(
             x0=oot_start_q,
             x1=oot_end_q,
-            fillcolor="rgba(246, 180, 14, 0.14)",
+            fillcolor="rgba(255, 255, 255, 0.06)",
             line_width=0,
             annotation_text="OOT Holdout (16Q)",
             annotation_position="top left",
-            annotation_font_color=CARP_PALETTE["yellow"],
+            annotation_font_color=LIQUID_GLASS_PALETTE["text_secondary"],
         )
         fig_bt.add_vline(
             x=oot_start_q,
             line_dash="dot",
-            line_color=CARP_PALETTE["yellow"],
-            line_width=1.5,
+            line_color="rgba(255, 255, 255, 0.32)",
+            line_width=1.4,
         )
         _apply_carp_layout(
             fig_bt,
@@ -1537,8 +1334,8 @@ def main() -> None:
                 ),
                 xaxis_title="Change in Weighted CECL ECL ($M vs Base)",
                 unit_suffix="M",
-                low_color=CARP_PALETTE["sky_blue"],
-                high_color=CARP_PALETTE["red"],
+                low_color=LIQUID_GLASS_PALETTE["silver_bright"],
+                high_color=LIQUID_GLASS_PALETTE["red"],
             )
             st.plotly_chart(fig_t_cecl, width="stretch", theme=None)
 
@@ -1551,8 +1348,8 @@ def main() -> None:
                 ),
                 xaxis_title="Change in Severe Trough CET1 Ratio (pp vs Base)",
                 unit_suffix="%",
-                low_color=CARP_PALETTE["green"],
-                high_color=CARP_PALETTE["red"],
+                low_color=LIQUID_GLASS_PALETTE["silver_bright"],
+                high_color=LIQUID_GLASS_PALETTE["red"],
             )
             st.plotly_chart(fig_t_cet1, width="stretch", theme=None)
 
