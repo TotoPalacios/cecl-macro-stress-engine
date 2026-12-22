@@ -28,6 +28,9 @@ dashboard = [
     "plotly",
 ]
 
+[project.scripts]
+cecl-dashboard = "cecl_macro_stress_engine.dashboard.launcher:main"
+
 [tool.setuptools.packages.find]
 where = ["src"]
 

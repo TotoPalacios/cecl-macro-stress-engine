@@ -938,7 +938,7 @@ def main() -> None:
                 )
             )
             _apply_carp_layout(fig_wf, height=390, yaxis_title="Reserve Amount ($)")
-            fig_wf.update_layout(margin={"l": 60, "r": 40, "t": 46, "b": 62})
+            fig_wf.update_layout(margin={"l": 60, "r": 32, "t": 52, "b": 76})
             fig_wf.update_xaxes(tickangle=0)
             st.plotly_chart(fig_wf, width="stretch", theme=None)
 

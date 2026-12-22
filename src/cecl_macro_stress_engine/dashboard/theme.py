@@ -448,8 +448,12 @@ LIQUID_GLASS_CSS = (
         font-weight: 600 !important;
     }
 
-    /* Selectboxes & Inputs */
-    [data-baseweb="select"] > div {
+    /* Selectboxes, Number Inputs & Chrome Polish */
+    [data-testid="stAppDeployButton"] {
+        display: none !important;
+    }
+    [data-baseweb="select"] > div,
+    [data-testid="stNumberInput"] input {
         background: rgba(14, 14, 18, 0.72) !important;
         border: none !important;
         border-radius: 10px !important;
@@ -499,7 +503,7 @@ def apply_liquid_glass_layout(
         "paper_bgcolor": "rgba(0,0,0,0)",
         "plot_bgcolor": "rgba(0,0,0,0)",
         "font": {"family": "Inter, sans-serif", "color": p["text_primary"]},
-        "margin": {"l": 52, "r": 24, "t": 68 if title else 52, "b": 48},
+        "margin": {"l": 52, "r": 24, "t": 68 if title else 52, "b": 56},
         "xaxis": {
             "showgrid": horizontal_bars,
             "gridcolor": p["border"],
@@ -551,6 +555,10 @@ def apply_liquid_glass_layout(
         layout_kwargs["legend"]["title"] = {"text": ""}  # type: ignore[index]
 
     fig.update_layout(**layout_kwargs)
+    try:
+        fig.update_layout(barcornerradius=4)
+    except ValueError:
+        pass
     fig.update_xaxes(automargin=True)
     fig.update_yaxes(automargin=True)
     return fig

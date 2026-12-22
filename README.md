@@ -169,16 +169,17 @@ print(validation.cecl_tornado[["driver", "low_delta", "high_delta", "swing", "sw
 ### 4. Launch the Interactive CFO / Risk Manager Dashboard
 
 ```powershell
-# Windows PowerShell (standard local browser launch):
-.\.venv\Scripts\python.exe -m streamlit run src/cecl_macro_stress_engine/dashboard/app.py
+# Easy launch (Windows / macOS / Linux - auto-detects .venv):
+python launch.py
 
-# Windows PowerShell (headless mode, no auto browser popup):
-.\.venv\Scripts\python.exe -m streamlit run src/cecl_macro_stress_engine/dashboard/app.py --server.headless true
-```
+# Windows one-click launcher (double-click or run in terminal):
+.\launch_dashboard.bat
 
-```bash
-# macOS / Linux:
-python -m streamlit run src/cecl_macro_stress_engine/dashboard/app.py
+# Installed CLI command (after pip install -e ".[dev,dashboard]"):
+cecl-dashboard
+
+# Direct Streamlit command (headless mode, no auto browser popup):
+python -m streamlit run src/cecl_macro_stress_engine/dashboard/app.py --server.headless true
 ```
 
 Note: The very first launch after a fresh install on Windows may take 5-15 seconds while Python compiles Plotly bytecode caches (`.pyc`); subsequent launches and cached slider reruns complete in under a second.
