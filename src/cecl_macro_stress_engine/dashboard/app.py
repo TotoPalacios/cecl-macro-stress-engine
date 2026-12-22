@@ -764,34 +764,52 @@ def main() -> None:
 
     st.markdown(
         f"""
-        <div class="carp-banner">
-            <div class="lg-eyebrow">
-                <span>Live Python Simulator</span>
-                <span class="lg-eyebrow-sep">-</span>
-                <span>Interactive Stress Engine</span>
+        <div class="lg-hero">
+            <div>
+                <div class="lg-eyebrow">
+                    <span>Live Python Simulator</span>
+                    <span class="lg-eyebrow-sep">-</span>
+                    <span>Interactive Stress Engine</span>
+                </div>
+                <div class="carp-banner-title">
+                    CECL (ASC 326) &amp; IFRS 9 Macro Stress Engine
+                </div>
+                <div class="carp-banner-sub">
+                    Quantitative dual-standard credit loss provisioning, 12-quarter ACL
+                    roll-forward, P&amp;L and CET1 capital sensitivity, and econometric
+                    Model Risk Management (MRM) validation suite.
+                </div>
+                <div class="carp-badge-row">
+                    <span class="carp-badge {cet1_badge_cls}">
+                        <span class="status-dot {cet1_dot_cls}"></span>{cet1_badge_txt}
+                    </span>
+                    <span class="carp-badge {sicr_badge_cls}">
+                        <span class="status-dot {sicr_dot_cls}"></span>
+                        WEIGHTED SICR S1-&gt;S2: {migrated_pct:.1f}% BAL.
+                    </span>
+                </div>
             </div>
-            <div class="carp-banner-title">
-                CECL (ASC 326) &amp; IFRS 9 Macro Stress Engine
-            </div>
-            <div class="carp-banner-sub">
-                Institutional Provisioning, SICR Stage Migration, ACL Roll-Forward,
-                and P&amp;L / CET1 Capital Sensitivity Simulator
-            </div>
-            <div class="carp-badge-row">
-                <span class="carp-badge {cet1_badge_cls}">
-                    <span class="status-dot {cet1_dot_cls}"></span>{cet1_badge_txt}
-                </span>
-                <span class="carp-badge {sicr_badge_cls}">
-                    <span class="status-dot {sicr_dot_cls}"></span>
-                    WEIGHTED SICR S1-&gt;S2: {migrated_pct:.1f}% BAL.
-                </span>
-                <span class="carp-badge carp-badge-info">
-                    PORTFOLIO: {_fmt_millions(float(w_row["total_balance"]))} ({n_loans:,} LOANS)
-                </span>
-                <span class="carp-badge carp-badge-neutral">
-                    WEIGHTS: {weights.base * 100:.0f}% / {weights.adverse * 100:.0f}% /
-                    {weights.severe * 100:.0f}%
-                </span>
+            <div class="lg-hero-grid">
+                <div class="lg-meta-pill">
+                    <div class="lg-meta-label">Portfolio Balance</div>
+                    <div class="lg-meta-value">{_fmt_millions(float(w_row["total_balance"]))}</div>
+                </div>
+                <div class="lg-meta-pill">
+                    <div class="lg-meta-label">Loan Tape Size</div>
+                    <div class="lg-meta-value">{n_loans:,} loans</div>
+                </div>
+                <div class="lg-meta-pill">
+                    <div class="lg-meta-label">Scenario Weights</div>
+                    <div class="lg-meta-value">
+                        {weights.base * 100:.0f} / {weights.adverse * 100:.0f} / {weights.severe * 100:.0f}%
+                    </div>
+                </div>
+                <div class="lg-meta-pill">
+                    <div class="lg-meta-label">Severe CET1 vs 7.0%</div>
+                    <div class="lg-meta-value">
+                        <span class="status-dot {cet1_dot_cls}"></span>{sev_trough_cet1:.2f}%
+                    </div>
+                </div>
             </div>
         </div>
         """,
