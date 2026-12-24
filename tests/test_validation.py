@@ -1,4 +1,4 @@
-"""Unit tests for MRM Model Validation, Chronological OOT Backtesting & Tornado Suite."""
+"""unit tests for MRM model validation, chronological OOT backtesting & tornado suite."""
 
 from __future__ import annotations
 
@@ -36,12 +36,12 @@ def test_oot_backtest_splits_metrics_and_diagnostics() -> None:
         config=cfg,
     )
 
-    # All 9 segment x target satellite models evaluated with exact 44Q train / 16Q OOT split.
+    # all 9 segment x target satellite models evaluated with exact 44q train / 16q OOT split.
     assert len(scorecard) == len(VALID_SEGMENTS) * len(VALID_TARGETS)
     assert (scorecard["n_train"] == 44).all()
     assert (scorecard["n_oot"] == 16).all()
 
-    # Econometric diagnostics are finite and within valid statistical ranges.
+    # econometric diagnostics are finite and within valid statistical ranges.
     assert ((scorecard["durbin_watson"] >= 0.0) & (scorecard["durbin_watson"] <= 4.0)).all()
     assert (scorecard["max_vif"] >= 1.0).all()
     assert ((scorecard["jb_pvalue"] >= 0.0) & (scorecard["jb_pvalue"] <= 1.0)).all()
@@ -55,12 +55,12 @@ def test_oot_backtest_splits_metrics_and_diagnostics() -> None:
     ).all()
     assert set(scorecard["rag_status"]).issubset({"PASS", "WATCH", "FAIL"})
 
-    # Core macro predictor VIF table covers unemployment, Fed Funds, and CPI cleanly.
+    # core macro predictor VIF table covers unemployment, Fed Funds, and CPI cleanly.
     assert list(vif_df["feature"]) == ["unemployment_rate", "fed_funds_rate", "cpi_yoy"]
     assert (vif_df["vif"] >= 1.0).all()
     assert (vif_df["vif"] < 10.0).all()
 
-    # Backtest series covers all 60 quarters per model with exact residual identity.
+    # backtest series covers all 60 quarters per model with exact residual identity.
     assert len(series) == 60 * len(VALID_SEGMENTS) * len(VALID_TARGETS)
     assert set(series["split"]) == {"in_sample", "out_of_time"}
     assert np.allclose(series["actual"] - series["predicted"], series["residual"], atol=1e-5)
@@ -126,18 +126,18 @@ def test_tornado_sensitivity_ordering_and_economic_direction() -> None:
     assert set(cecl_t["driver"]) == expected_drivers
     assert set(cet1_t["driver"]) == expected_drivers
 
-    # Sorted strictly non-increasing by total swing.
+    # sorted strictly non-increasing by total swing.
     assert (np.diff(cecl_t["swing"].to_numpy()) <= 1e-9).all()
     assert (np.diff(cet1_t["swing"].to_numpy()) <= 1e-9).all()
 
-    # Exact delta and swing identities.
+    # exact delta and swing identities.
     for df in (cecl_t, cet1_t):
         assert np.allclose(df["high_value"] - df["base_value"], df["high_delta"], atol=1e-3)
         assert np.allclose(df["low_value"] - df["base_value"], df["low_delta"], atol=1e-3)
         assert np.allclose(np.abs(df["high_value"] - df["low_value"]), df["swing"], atol=1e-3)
 
-    # Economic direction checks on Weighted CECL ECL:
-    # Higher unemployment and higher LGD strictly increase ECL; faster CPR reduces ECL.
+    # economic direction checks on weighted CECL ECL:
+    # higher unemployment and higher LGD strictly increase ECL; faster CPR reduces ECL.
     cecl_idx = cecl_t.set_index("driver")
     assert cecl_idx.loc["Peak Unemployment Rate", "high_value"] > cecl_idx.loc[
         "Peak Unemployment Rate", "low_value"
@@ -151,8 +151,8 @@ def test_tornado_sensitivity_ordering_and_economic_direction() -> None:
         "Prepayment Speed (CPR)", "low_value"
     ]
 
-    # Economic direction checks on Severe Trough CET1 Ratio:
-    # Higher unemployment and higher LGD strictly reduce Severe Trough CET1.
+    # economic direction checks on severe trough CET1 ratio:
+    # higher unemployment and higher LGD strictly reduce severe trough CET1.
     cet1_idx = cet1_t.set_index("driver")
     assert cet1_idx.loc["Peak Unemployment Rate", "high_value"] < cet1_idx.loc[
         "Peak Unemployment Rate", "low_value"
@@ -172,14 +172,14 @@ def test_model_validation_suite_facade_and_dashboard_validation_tab() -> None:
     assert len(res.cet1_tornado) == 6
     assert len(res.vif_table) == 3
 
-    # Verify VIF helper directly and validation config guards.
+    # verify VIF helper directly and validation config guards.
     panel = generate_historical_macro_panel(n_quarters=40, seed=123)
     vif = compute_macro_vif_table(panel)
     assert len(vif) == 3
     with pytest.raises(ValueError, match="oot_quarters"):
         ValidationConfig(oot_quarters=2)
 
-    # Verify the upgraded Streamlit dashboard renders the SR 11-7 validation tab with 0 errors.
+    # verify the upgraded Streamlit dashboard renders the SR 11-7 validation tab with 0 errors.
     streamlit_testing = pytest.importorskip("streamlit.testing.v1")
     app_path = (
         Path(__file__).resolve().parents[1]

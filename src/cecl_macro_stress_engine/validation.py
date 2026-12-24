@@ -1,15 +1,15 @@
-"""Model Validation, Out-of-Time Holdout Backtesting & Tornado Sensitivity Suite.
+"""model validation, out-of-time holdout backtesting & tornado sensitivity suite.
 
-Provides quantitative Model Risk Management (MRM) validation diagnostics inspired by
+provides quantitative model risk management (MRM) validation diagnostics inspired by
 foundational supervisory principles (originally articulated in SR 11-7 and succeeded by
-interagency SR 26-2 on April 17, 2026). These diagnostics support technical outcomes
+interagency SR 26-2 on April 17, 2026). these diagnostics support technical outcomes
 analysis and sensitivity testing and do not constitute formal regulatory compliance:
-- Chronological Out-of-Time (OOT) holdout backtesting (44Q train / 16Q holdout) of
+- chronological out-of-time (OOT) holdout backtesting (44q train / 16q holdout) of
   statsmodels logit-OLS satellite regressions.
-- Full-sample (60Q) econometric residual & collinearity diagnostics (Durbin-Watson, VIF,
+- full-sample (60q) econometric residual & collinearity diagnostics (Durbin-Watson, VIF,
   Jarque-Bera, Breusch-Pagan) paired with configurable RAG thresholds (PASS / WATCH / FAIL).
-- One-at-a-Time (OAT) Tornado sensitivity analysis for Probability-Weighted CECL ECL and
-  Severe Trough CET1 Capital Ratio across macro, credit, behavioral, and funding shocks.
+- one-at-a-time (OAT) tornado sensitivity analysis for probability-weighted CECL ECL and
+  severe trough CET1 capital ratio across macro, credit, behavioral, and funding shocks.
 """
 
 from __future__ import annotations
@@ -46,7 +46,7 @@ RAGStatus = Literal["PASS", "WATCH", "FAIL"]
 
 @dataclass(frozen=True)
 class ValidationConfig:
-    """Configurable diagnostic thresholds and chronological OOT split settings."""
+    """configurable diagnostic thresholds and chronological OOT split settings."""
 
     oot_quarters: int = 16
     dw_pass_range: tuple[float, float] = (1.35, 2.65)
@@ -71,7 +71,7 @@ class ValidationConfig:
 
 @dataclass(frozen=True)
 class ModelValidationResult:
-    """Complete MRM validation scorecard, OOT backtest series, VIFs, and Tornado tables."""
+    """complete MRM validation scorecard, OOT backtest series, VIFs, and tornado tables."""
 
     scorecard: pd.DataFrame
     backtest_series: pd.DataFrame
@@ -82,7 +82,7 @@ class ModelValidationResult:
 
 
 def _rate_metrics(actual: np.ndarray, predicted: np.ndarray) -> tuple[float, float, float]:
-    """Compute RMSE, MAE, and MAPE (%) on bounded credit risk rates."""
+    """compute RMSE, MAE, and MAPE (%) on bounded credit risk rates."""
     err = predicted - actual
     rmse = float(np.sqrt(np.mean(np.square(err))))
     mae = float(np.mean(np.abs(err)))
@@ -92,7 +92,7 @@ def _rate_metrics(actual: np.ndarray, predicted: np.ndarray) -> tuple[float, flo
 
 
 def _directional_accuracy_pct(actual: np.ndarray, predicted: np.ndarray) -> float:
-    """Compute percentage of quarter-over-quarter directional moves correctly predicted."""
+    """compute percentage of quarter-over-quarter directional moves correctly predicted."""
     if len(actual) < 2:
         return 100.0
     d_act = np.diff(actual)
@@ -111,7 +111,7 @@ def _evaluate_rag(
     rmse_ratio: float,
     cfg: ValidationConfig,
 ) -> tuple[RAGStatus, str]:
-    """Assign a configurable MRM RAG diagnostic status and concise rationale."""
+    """assign a configurable MRM RAG diagnostic status and concise rationale."""
     fail_reasons: list[str] = []
     watch_reasons: list[str] = []
 
@@ -157,7 +157,7 @@ def compute_macro_vif_table(
     features: tuple[str, ...] = ("unemployment_rate", "fed_funds_rate", "cpi_yoy"),
     config: ValidationConfig | None = None,
 ) -> pd.DataFrame:
-    """Compute Variance Inflation Factors (VIF) across core macroeconomic predictors."""
+    """compute variance inflation factors (VIF) across core macroeconomic predictors."""
     cfg = config or ValidationConfig()
     macro_unique = (
         historical_df.loc[:, ["quarter_index", *features]]
@@ -191,19 +191,19 @@ def run_oot_backtest_and_diagnostics(
     config: ValidationConfig | None = None,
     seed: int = 123,
 ) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
-    """Run chronological OOT holdout backtesting and full-sample residual diagnostics.
+    """run chronological OOT holdout backtesting and full-sample residual diagnostics.
 
-    Fits each satellite model strictly on the training window (default 44Q) to compute
-    out-of-time accuracy metrics on the holdout window (default 16Q), and computes
+    fits each satellite model strictly on the training window (default 44q) to compute
+    out-of-time accuracy metrics on the holdout window (default 16q), and computes
     Durbin-Watson, VIF, Jarque-Bera, and Breusch-Pagan diagnostics on the full-sample
     deployed OLS specification.
 
-    Args:
-        historical_df: Historical macro-credit panel. Defaults to calibrated 60-quarter panel.
-        config: Optional ``ValidationConfig`` specifying OOT holdout length and RAG thresholds.
-        seed: Random seed when generating the default historical panel.
+    args:
+        historical_df: historical macro-credit panel. defaults to calibrated 60-quarter panel.
+        config: optional ``ValidationConfig`` specifying OOT holdout length and RAG thresholds.
+        seed: random seed when generating the default historical panel.
 
-    Returns:
+    returns:
         Tuple of ``(scorecard_df, backtest_series_df, macro_vif_df)``.
     """
     cfg = config or ValidationConfig()
@@ -235,7 +235,7 @@ def run_oot_backtest_and_diagnostics(
             features = TARGET_FEATURES[target]
             target_col = TARGET_COLUMN_MAP[target]
 
-            # 1. Fit strictly on in-sample training window (zero OOT leakage).
+            # 1. fit strictly on in-sample training window (zero OOT leakage).
             y_train = np.clip(train_df[target_col].to_numpy(dtype=float), 1e-6, 1.0 - 1e-6)
             x_train = sm.add_constant(
                 train_df.loc[:, list(features)].astype(float),
@@ -243,7 +243,7 @@ def run_oot_backtest_and_diagnostics(
             )
             train_ols = sm.OLS(logit(y_train), x_train).fit()
 
-            # 2. Evaluate in-sample and OOT predictions on rate scale.
+            # 2. evaluate in-sample and OOT predictions on rate scale.
             x_oot = sm.add_constant(
                 oot_df.loc[:, list(features)].astype(float),
                 has_constant="add",
@@ -258,7 +258,7 @@ def run_oot_backtest_and_diagnostics(
             oot_dir_acc = _directional_accuracy_pct(y_oot, pred_oot)
             rmse_ratio = oot_rmse / max(is_rmse, 1e-9)
 
-            # 3. Full-sample econometric & residual diagnostics (Durbin-Watson, VIF, JB, BP).
+            # 3. full-sample econometric & residual diagnostics (Durbin-Watson, VIF, JB, BP).
             y_full = np.clip(seg_df[target_col].to_numpy(dtype=float), 1e-6, 1.0 - 1e-6)
             x_full = sm.add_constant(
                 seg_df.loc[:, list(features)].astype(float),
@@ -313,7 +313,7 @@ def run_oot_backtest_and_diagnostics(
                 }
             )
 
-            # 4. Assemble actual vs. predicted time series for charting.
+            # 4. assemble actual vs. predicted time series for charting.
             ts_actual = np.concatenate([y_train, y_oot])
             ts_pred = np.concatenate([pred_train, pred_oot])
             ts_split = ["in_sample"] * len(train_df) + ["out_of_time"] * len(oot_df)
@@ -342,7 +342,7 @@ def _apply_macro_overlay(
     base_scenarios: dict[ScenarioName, pd.DataFrame],
     shock: MacroShockSpec,
 ) -> dict[ScenarioName, pd.DataFrame]:
-    """Overlay an additive MacroShockSpec cleanly on top of existing scenario DataFrames."""
+    """overlay an additive MacroShockSpec cleanly on top of existing scenario DataFrames."""
     shocked: dict[ScenarioName, pd.DataFrame] = {}
     for name, df in base_scenarios.items():
         horizon = len(df)
@@ -395,17 +395,17 @@ def run_tornado_sensitivity(
     weights: ScenarioWeights | None = None,
     horizon_quarters: int = 20,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Run One-at-a-Time (OAT) Tornado sensitivity on Weighted CECL ECL and Severe Trough CET1.
+    """run one-at-a-time (OAT) tornado sensitivity on weighted CECL ECL and severe trough CET1.
 
-    Evaluates 6 standardized +/- shocks around baseline assumptions:
-    1. Peak Unemployment Rate (+/- 150 bps)
-    2. Fed Funds Policy Rate (+/- 150 bps)
-    3. CPI Inflation (+/- 150 bps)
-    4. Downturn LGD Haircut (+/- 10 percentage points)
-    5. Prepayment Speed / CPR (+/- 5 percentage points)
-    6. Deposit Repricing Beta (+/- 15 percentage points)
+    evaluates 6 standardized +/- shocks around baseline assumptions:
+    1. peak unemployment rate (+/- 150 bps)
+    2. Fed Funds policy rate (+/- 150 bps)
+    3. CPI inflation (+/- 150 bps)
+    4. downturn LGD haircut (+/- 10 percentage points)
+    5. prepayment speed / CPR (+/- 5 percentage points)
+    6. deposit repricing beta (+/- 15 percentage points)
 
-    Returns:
+    returns:
         Tuple of ``(cecl_ecl_tornado_df, severe_cet1_tornado_df)``, each sorted descending
         by total ``swing``.
     """
@@ -444,7 +444,7 @@ def run_tornado_sensitivity(
     base_cecl_m, base_cet1 = _eval(loans_df, base_scens, c_cfg, p_cfg)
     total_bal_m = float(loans_df["current_balance"].sum()) / 1e6
 
-    # Define standardized (driver, low_label, high_label, low_eval, high_eval) specifications.
+    # define standardized (driver, low_label, high_label, low_eval, high_eval) specifications.
     def _shift_lgd(delta: float) -> pd.DataFrame:
         mod = loans_df.copy()
         mod["base_lgd"] = np.clip(mod["base_lgd"].to_numpy(dtype=float) + delta, 0.05, 0.95)
@@ -580,7 +580,7 @@ def run_tornado_sensitivity(
 
 
 class ModelValidationSuite:
-    """Quantitative MRM validation runner for CECL / IFRS 9 satellite and stress models."""
+    """quantitative MRM validation runner for CECL / IFRS 9 satellite and stress models."""
 
     def __init__(
         self,
@@ -604,7 +604,7 @@ class ModelValidationSuite:
         horizon_quarters: int = 20,
         seed: int = 123,
     ) -> ModelValidationResult:
-        """Execute chronological OOT backtesting, residual diagnostics, and OAT Tornado analysis."""
+        """execute chronological OOT backtesting, residual diagnostics, and OAT tornado analysis."""
         scorecard, backtest_series, vif_table = run_oot_backtest_and_diagnostics(
             historical_df=historical_df,
             config=self.validation_config,

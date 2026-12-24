@@ -1,6 +1,6 @@
-"""One-command launcher for the local CECL & IFRS 9 Liquid Glass Streamlit dashboard.
+"""one-command launcher for the local CECL & IFRS 9 liquid glass Streamlit dashboard.
 
-Usage:
+usage:
     python launch.py
     python launch.py --server.headless true
 """
@@ -13,7 +13,7 @@ from pathlib import Path
 
 
 def _pick_python(repo_root: Path) -> str:
-    """Prefer the repo's local .venv interpreter if available."""
+    """prefer the repo's local .venv interpreter if available."""
     candidates = [
         repo_root / ".venv" / "Scripts" / "python.exe",
         repo_root / ".venv" / "bin" / "python",

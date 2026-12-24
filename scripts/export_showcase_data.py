@@ -1,12 +1,12 @@
-"""Export precomputed JSON snapshots for the static GitHub Pages showcase.
+"""export precomputed JSON snapshots for the static GitHub Pages showcase.
 
-Runs the exact calibrated benchmark configuration from README.md:
+runs the exact calibrated benchmark configuration from README.md:
 - PortfolioConfig(n_loans=5000, seed=42)
 - PnLConfig(rollforward_quarters=12)
 - ScenarioWeights(base=0.50, adverse=0.35, severe=0.15)
 - ModelValidationSuite() (default historical panel seed=123)
 
-All figures are computed directly by the Python engine; no metrics are hardcoded.
+all figures are computed directly by the Python engine; no metrics are hardcoded.
 """
 
 from __future__ import annotations
@@ -37,7 +37,7 @@ from cecl_macro_stress_engine import (
 
 
 def _df_to_records(df: pd.DataFrame, round_digits: int = 6) -> list[dict[str, Any]]:
-    """Convert a DataFrame to JSON-safe list of dicts with clean rounding."""
+    """convert a DataFrame to JSON-safe list of dicts with clean rounding."""
     clean = df.copy()
     for col in clean.columns:
         if pd.api.types.is_float_dtype(clean[col]):
@@ -46,7 +46,7 @@ def _df_to_records(df: pd.DataFrame, round_digits: int = 6) -> list[dict[str, An
 
 
 def build_snapshot() -> dict[str, Any]:
-    """Run the full CECL/IFRS 9 stress engine and MRM suite and return a JSON-ready dict."""
+    """run the full CECL/IFRS 9 stress engine and MRM suite and return a JSON-ready dict."""
     portfolio_cfg = PortfolioConfig(n_loans=5000, seed=42)
     pnl_cfg = PnLConfig(rollforward_quarters=12)
     weights = ScenarioWeights(base=0.50, adverse=0.35, severe=0.15)
@@ -71,7 +71,7 @@ def build_snapshot() -> dict[str, Any]:
     )
     validation_result = validation_suite.run(loans, horizon_quarters=horizon_quarters)
 
-    # Portfolio summary
+    # portfolio summary
     total_balance = float(loans["current_balance"].sum())
     total_committed = float(loans["credit_limit"].sum())
     segment_mix = (
@@ -87,7 +87,7 @@ def build_snapshot() -> dict[str, Any]:
     )
     segment_mix["balance_share_pct"] = (segment_mix["drawn_balance"] / total_balance) * 100.0
 
-    # Macro paths (full 20Q)
+    # macro paths (full 20q)
     macro_paths: dict[str, list[dict[str, Any]]] = {}
     for scen_name, macro_df in scenarios.items():
         cols = [
@@ -99,7 +99,7 @@ def build_snapshot() -> dict[str, Any]:
         present = [c for c in cols if c in macro_df.columns]
         macro_paths[scen_name] = _df_to_records(macro_df[present], round_digits=4)
 
-    # Markov stage migration projections per scenario (balance-weighted across segments, 12Q)
+    # Markov stage migration projections per scenario (balance-weighted across segments, 12q)
     seg_balances = loans.groupby("segment")["current_balance"].sum().to_dict()
     stage_migrations: dict[str, list[dict[str, Any]]] = {}
     for scen_name in ("base", "adverse", "severe"):
@@ -130,13 +130,13 @@ def build_snapshot() -> dict[str, Any]:
         assert weighted_proj is not None
         stage_migrations[scen_name] = _df_to_records(weighted_proj, round_digits=6)
 
-    # Validation scorecard & summary
+    # validation scorecard & summary
     scorecard_df = validation_result.scorecard.copy()
     pass_count = int((scorecard_df["rag_status"] == "PASS").sum())
     watch_count = int((scorecard_df["rag_status"] == "WATCH").sum())
     fail_count = int((scorecard_df["rag_status"] == "FAIL").sum())
 
-    # Backtest series: keep compact for static web loading
+    # backtest series: keep compact for static web loading
     bt_cols = [
         c
         for c in [

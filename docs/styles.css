@@ -69,7 +69,7 @@ a:hover {
   font-variant-numeric: tabular-nums;
 }
 
-/* Fixed Fluid Liquid Silk / Glass Wave Background */
+/* fixed fluid liquid silk / glass wave background */
 .ambient-bg {
   position: fixed;
   inset: 0;
@@ -109,7 +109,7 @@ a:hover {
   }
 }
 
-/* Top Navigation Bar */
+/* top navigation bar */
 .topbar {
   position: sticky;
   top: 0;
@@ -196,7 +196,7 @@ a:hover {
   transform: translateY(-1px);
 }
 
-/* Main Container */
+/* main container */
 .container {
   position: relative;
   z-index: 1;
@@ -205,7 +205,7 @@ a:hover {
   padding: 36px 28px 72px;
 }
 
-/* Editorial Hero (Borderless, Open Over Ambient Canvas) */
+/* editorial hero (borderless, open over ambient canvas) */
 .hero {
   background: transparent;
   border: none;
@@ -289,7 +289,7 @@ a:hover {
   gap: 8px;
 }
 
-/* Scenario Control Bar (Borderless Container + Sleek Segmented Control) */
+/* scenario control bar (borderless container + sleek segmented control) */
 .control-bar {
   display: flex;
   align-items: center;
@@ -362,7 +362,7 @@ a:hover {
   max-width: 58ch;
 }
 
-/* KPI Strip (Borderless Elevated Liquid Glass) */
+/* KPI strip (borderless elevated liquid glass) */
 .kpi-grid {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -413,7 +413,7 @@ a:hover {
   margin-top: 2px;
 }
 
-/* Minimal Semantic Dots & Badges */
+/* minimal semantic dots & badges */
 .status-dot {
   display: inline-block;
   width: 7px;
@@ -471,7 +471,7 @@ a:hover {
   letter-spacing: 0.01em;
 }
 
-/* Section Headers */
+/* section headers */
 .section {
   margin-bottom: 48px;
 }
@@ -505,7 +505,7 @@ a:hover {
   color: var(--text-muted);
 }
 
-/* Cards & Grids (4% - 6% Translucent Liquid Glass Panels) */
+/* cards & grids (4% - 6% translucent liquid glass panels) */
 .grid-2 {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -554,7 +554,7 @@ a:hover {
   width: 100%;
 }
 
-/* Tables (Borderless, Light-Contrast Separation) */
+/* tables (borderless, light-contrast separation) */
 .table-wrap {
   overflow-x: auto;
   border-radius: var(--radius-sm);
@@ -622,7 +622,7 @@ tbody tr.row-highlight td:first-child {
   color: #ffffff;
 }
 
-/* Methodology & Limitations */
+/* methodology & limitations */
 .note-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -675,7 +675,7 @@ tbody tr.row-highlight td:first-child {
   margin-top: 8px;
 }
 
-/* Liquid Glass External Chart Tooltip */
+/* liquid glass external Chart tooltip */
 .lg-tooltip {
   position: fixed;
   pointer-events: none;
@@ -732,7 +732,7 @@ tbody tr.row-highlight td:first-child {
   color: #ffffff;
 }
 
-/* Status Banner / Error */
+/* status banner / error */
 .loading-banner {
   background: var(--glass-elevated);
   backdrop-filter: blur(22px) saturate(130%);
@@ -749,7 +749,7 @@ tbody tr.row-highlight td:first-child {
   display: none !important;
 }
 
-/* Footer */
+/* footer */
 .footer {
   border: none;
   padding-top: 28px;
@@ -772,7 +772,7 @@ tbody tr.row-highlight td:first-child {
   color: #ffffff;
 }
 
-/* Responsive Breakpoints */
+/* responsive breakpoints */
 @media (max-width: 1120px) {
   .hero {
     grid-template-columns: 1fr;

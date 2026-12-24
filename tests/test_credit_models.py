@@ -1,4 +1,4 @@
-"""Unit tests for PIT PD, downturn LGD, EAD schedules, and IFRS 9 stage migration."""
+"""unit tests for PIT PD, downturn LGD, EAD schedules, and IFRS 9 stage migration."""
 
 from __future__ import annotations
 
@@ -43,7 +43,7 @@ def test_seasoning_multiplier_hump_shape() -> None:
         mult = seasoning_multiplier(ages, seg)
         assert (mult >= 0.50).all()
         assert (mult <= 1.35).all()
-        # Early-to-mid life peak exceeds mature seasoned tail.
+        # early-to-mid life peak exceeds mature seasoned tail.
         assert mult.max() > mult[-1]
 
 
@@ -54,23 +54,23 @@ def test_pd_term_structure_identities_and_stress_monotonicity(sample_context: tu
     pd_adv = project_pd_term_structure(loans, proj["adverse"])
     pd_sev = project_pd_term_structure(loans, proj["severe"])
 
-    # Sum of marginal PDs equals final cumulative PD for every loan.
+    # sum of marginal PDs equals final cumulative PD for every loan.
     for ts in (pd_base, pd_adv, pd_sev):
         assert np.allclose(ts.marginal_pd.sum(axis=1), ts.pd_lifetime_pit, atol=1e-10)
         assert (ts.marginal_pd >= 0.0).all()
         assert ((ts.cumulative_pd >= 0.0) & (ts.cumulative_pd <= 1.0)).all()
-        # Cumulative PD is non-decreasing across quarters.
+        # cumulative PD is non-decreasing across quarters.
         assert (np.diff(ts.cumulative_pd, axis=1) >= -1e-12).all()
-        # Inactive quarters beyond remaining term have zero marginal PD.
+        # inactive quarters beyond remaining term have zero marginal PD.
         assert np.all(ts.marginal_pd[~ts.active_mask] == 0.0)
 
-    # Stage 3 loans recognize 100% PD immediately in Q1.
+    # stage 3 loans recognize 100% PD immediately in Q1.
     stage3_mask = loans["ifrs9_stage"].to_numpy() == 3
     assert stage3_mask.any()
     assert np.allclose(pd_base.marginal_pd[stage3_mask, 0], 1.0)
     assert np.allclose(pd_base.marginal_pd[stage3_mask, 1:], 0.0)
 
-    # Performing loans exhibit strictly higher lifetime PDs under Adverse and Severe stress.
+    # performing loans exhibit strictly higher lifetime PDs under adverse and severe stress.
     perf_mask = ~stage3_mask
     assert pd_base.pd_lifetime_pit[perf_mask].mean() < pd_adv.pd_lifetime_pit[perf_mask].mean()
     assert pd_adv.pd_lifetime_pit[perf_mask].mean() < pd_sev.pd_lifetime_pit[perf_mask].mean()
@@ -86,7 +86,7 @@ def test_downturn_lgd_bounds_and_stress_monotonicity(sample_context: tuple) -> N
     for mat in (lgd_base, lgd_adv, lgd_sev):
         assert ((mat >= 0.05) & (mat <= 0.98)).all()
 
-    # Peak horizon LGD rises monotonically across macro stress regimes.
+    # peak horizon LGD rises monotonically across macro stress regimes.
     assert lgd_base[:, :20].mean() < lgd_adv[:, :20].mean() < lgd_sev[:, :20].mean()
 
 
@@ -98,7 +98,7 @@ def test_ead_amortization_cpr_and_revolving_ccf(sample_context: tuple) -> None:
 
     assert (ead_base >= 0.0).all()
 
-    # Installment loans amortize and prepay smoothly downward, hitting 0 after remaining term.
+    # installment loans amortize and prepay smoothly downward, hitting 0 after remaining term.
     inst_idx = np.where(
         (loans["facility_type"].to_numpy() == "installment")
         & (loans["ifrs9_stage"].to_numpy() == 1)
@@ -108,7 +108,7 @@ def test_ead_amortization_cpr_and_revolving_ccf(sample_context: tuple) -> None:
     assert np.allclose(ead_base[inst_idx, 0], loans["current_balance"].to_numpy()[inst_idx])
     assert (np.diff(ead_base[inst_idx, :8], axis=1) < 0.0).all()
 
-    # Lower interest rates speed up CPR prepayment on installment loans (lower surviving EAD).
+    # lower interest rates speed up CPR prepayment on installment loans (lower surviving EAD).
     low_rate_scen = generate_macro_scenario(
         "base",
         horizon_quarters=20,
@@ -123,7 +123,7 @@ def test_ead_amortization_cpr_and_revolving_ccf(sample_context: tuple) -> None:
     ead_high_rate = project_ead_term_structure(loans, suite.project_scenario(high_rate_scen))
     assert ead_low_rate[inst_idx, 6].mean() < ead_high_rate[inst_idx, 6].mean()
 
-    # Revolving lines include drawn balance + CCF * undrawn commitment and rise under stress.
+    # revolving lines include drawn balance + CCF * undrawn commitment and rise under stress.
     rev_idx = np.where(
         (loans["facility_type"].to_numpy() == "revolving")
         & (loans["undrawn_commitment"].to_numpy() > 0.0)
@@ -147,18 +147,18 @@ def test_sicr_staging_and_markov_transition_matrices(sample_context: tuple) -> N
     stg_adv = evaluate_sicr_staging(loans, pd_adv)
     stg_sev = evaluate_sicr_staging(loans, pd_sev)
 
-    # More Stage 1 loans trigger SICR migration into Stage 2 as stress intensifies.
+    # more stage 1 loans trigger SICR migration into stage 2 as stress intensifies.
     mig_base = int(stg_base["migrated_1_to_2"].sum())
     mig_adv = int(stg_adv["migrated_1_to_2"].sum())
     mig_sev = int(stg_sev["migrated_1_to_2"].sum())
     assert mig_base <= mig_adv < mig_sev
     assert mig_sev > 0
 
-    # Stage 3 loans always remain Stage 3.
+    # stage 3 loans always remain stage 3.
     init_s3 = loans["ifrs9_stage"].to_numpy() == 3
     assert (stg_sev.loc[init_s3, "stressed_stage"] == 3).all()
 
-    # Transition matrices are valid stochastic matrices across every segment and quarter.
+    # transition matrices are valid stochastic matrices across every segment and quarter.
     tm_base = compute_stage_transition_matrices(proj["base"])
     tm_sev = compute_stage_transition_matrices(proj["severe"])
 
@@ -170,11 +170,11 @@ def test_sicr_staging_and_markov_transition_matrices(sample_context: tuple) -> N
         assert np.allclose(r2, 1.0, atol=1e-4)
         assert np.allclose(r3, 1.0, atol=1e-4)
 
-    # Under Severe stress, S1->S2 migration jumps and S2->S1 cure drops relative to Base.
+    # under severe stress, S1->S2 migration jumps and S2->S1 cure drops relative to base.
     assert tm_sev["p_12"].max() > tm_base["p_12"].max()
     assert tm_sev["p_21"].min() < tm_base["p_21"].min()
 
-    # Multi-quarter Markov stage distribution sums to 1.0 and builds Stage 2/3 under stress.
+    # multi-quarter Markov stage distribution sums to 1.0 and builds stage 2/3 under stress.
     dist_base = project_stage_distribution((0.88, 0.10, 0.02), tm_base, "consumer_unsecured")
     dist_sev = project_stage_distribution((0.88, 0.10, 0.02), tm_sev, "consumer_unsecured")
     totals = dist_sev["stage_1_share"] + dist_sev["stage_2_share"] + dist_sev["stage_3_share"]

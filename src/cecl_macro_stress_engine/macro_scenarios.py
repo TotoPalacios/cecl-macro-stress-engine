@@ -1,8 +1,8 @@
-"""Macroeconomic scenario generator and statsmodels econometric satellite models.
+"""macroeconomic scenario generator and statsmodels econometric satellite models.
 
-Generates multi-quarter trajectories for interest rates (Fed Funds), unemployment,
-and CPI inflation under Base, Adverse, and Severe scenarios with custom shock overrides.
-Fits logit-transformed OLS satellite regressions via statsmodels to translate macro
+generates multi-quarter trajectories for interest rates (Fed Funds), unemployment,
+and CPI inflation under base, adverse, and severe scenarios with custom shock overrides.
+fits logit-transformed OLS satellite regressions via statsmodels to translate macro
 paths into segment-level PD, LGD, and cure rate multipliers and logit shifts.
 """
 
@@ -61,7 +61,7 @@ TARGET_COLUMN_MAP: dict[SatelliteTarget, str] = {
 
 @dataclass(frozen=True)
 class MacroStartingPoint:
-    """Initial macroeconomic state at the reporting date (t = 0), in percentage points."""
+    """initial macroeconomic state at the reporting date (t = 0), in percentage points."""
 
     fed_funds_rate: float = 4.25
     unemployment_rate: float = 4.10
@@ -78,9 +78,9 @@ class MacroStartingPoint:
 
 @dataclass(frozen=True)
 class MacroShockSpec:
-    """Optional additive macro shock overlay with smooth ramp-up and mean reversion.
+    """optional additive macro shock overlay with smooth ramp-up and mean reversion.
 
-    Designed for sensitivity analysis and interactive CFO/Risk Manager sliders.
+    designed for sensitivity analysis and interactive CFO/risk manager sliders.
     """
 
     unemployment_shock_pp: float = 0.0
@@ -98,7 +98,7 @@ class MacroShockSpec:
 
 @dataclass(frozen=True)
 class ScenarioWeights:
-    """Probability weights across Base, Adverse, and Severe macro scenarios."""
+    """probability weights across base, adverse, and severe macro scenarios."""
 
     base: float = 0.50
     adverse: float = 0.35
@@ -113,7 +113,7 @@ class ScenarioWeights:
             raise ValueError(f"Scenario weights must sum to 1.0, got {total:.6f}.")
 
     def as_dict(self) -> dict[ScenarioName, float]:
-        """Return scenario weights as a typed dictionary."""
+        """return scenario weights as a typed dictionary."""
         return {
             "base": self.base,
             "adverse": self.adverse,
@@ -126,7 +126,7 @@ def _impulse_profile(
     peak_quarter: int,
     half_life_quarters: float,
 ) -> np.ndarray:
-    """Build a smooth hump-shaped macro impulse curve peaking at 1.0 on ``peak_quarter``."""
+    """build a smooth hump-shaped macro impulse curve peaking at 1.0 on ``peak_quarter``."""
     t = np.arange(1, horizon_quarters + 1, dtype=float)
     ramp = np.sin(0.5 * np.pi * np.minimum(t, peak_quarter) / float(peak_quarter))
     decay = np.power(0.5, np.maximum(t - peak_quarter, 0.0) / float(half_life_quarters))
@@ -137,7 +137,7 @@ def _enrich_macro_features(
     df: pd.DataFrame,
     starting_point: MacroStartingPoint,
 ) -> pd.DataFrame:
-    """Add derived macro velocity and real-rate features to a quarterly macro DataFrame."""
+    """add derived macro velocity and real-rate features to a quarterly macro DataFrame."""
     enriched = df.copy()
     unemp = enriched["unemployment_rate"].to_numpy(dtype=float)
     ff = enriched["fed_funds_rate"].to_numpy(dtype=float)
@@ -165,16 +165,16 @@ def generate_macro_scenario(
     starting_point: MacroStartingPoint | None = None,
     shock: MacroShockSpec | None = None,
 ) -> pd.DataFrame:
-    """Generate a multi-quarter macroeconomic scenario trajectory.
+    """generate a multi-quarter macroeconomic scenario trajectory.
 
-    Args:
-        scenario: One of ``"base"``, ``"adverse"``, or ``"severe"``.
-        horizon_quarters: Number of forecast quarters (default 20 quarters / 5 years).
-        start_quarter: First forecast quarter in ``YYYYQn`` format.
-        starting_point: Optional starting macro conditions at t = 0.
-        shock: Optional additive custom shock overlay applied on top of the scenario.
+    args:
+        scenario: one of ``"base"``, ``"adverse"``, or ``"severe"``.
+        horizon_quarters: number of forecast quarters (default 20 quarters / 5 years).
+        start_quarter: first forecast quarter in ``YYYYQn`` format.
+        starting_point: optional starting macro conditions at t = 0.
+        shock: optional additive custom shock overlay applied on top of the scenario.
 
-    Returns:
+    returns:
         DataFrame with quarterly macro drivers and derived stress features.
     """
     if scenario not in VALID_SCENARIOS:
@@ -187,7 +187,7 @@ def generate_macro_scenario(
     t = np.arange(1, horizon_quarters + 1, dtype=float)
     quarters = [_shift_quarter(start_quarter, i) for i in range(horizon_quarters)]
 
-    # Smooth convergence path toward neutral long-run equilibrium.
+    # smooth convergence path toward neutral long-run equilibrium.
     neutral_unemp = 4.20
     neutral_ff = 3.25
     neutral_cpi = 2.10
@@ -202,7 +202,7 @@ def generate_macro_scenario(
         ff = base_ff
         cpi = base_cpi
     elif scenario == "adverse":
-        # Moderate stagflationary downturn: unemployment +2.9 pp peak, sticky inflation,
+        # moderate stagflationary downturn: unemployment +2.9 pp peak, sticky inflation,
         # higher-for-longer rates before easing.
         u_imp = _impulse_profile(horizon_quarters, peak_quarter=5, half_life_quarters=7.0)
         cpi_imp = _impulse_profile(horizon_quarters, peak_quarter=3, half_life_quarters=4.5)
@@ -215,7 +215,7 @@ def generate_macro_scenario(
         )
         ff = base_ff + 1.50 * ff_tight - 1.15 * ff_ease
     else:  # severe
-        # Severely adverse DFAST-style recession: unemployment +5.6 pp peak (~9.8%),
+        # severely adverse DFAST-style recession: unemployment +5.6 pp peak (~9.8%),
         # sharp initial inflation & rate spike followed by deep recessionary disinflation
         # and emergency rate cuts.
         u_imp = _impulse_profile(horizon_quarters, peak_quarter=6, half_life_quarters=8.0)
@@ -257,7 +257,7 @@ def generate_all_scenarios(
     starting_point: MacroStartingPoint | None = None,
     custom_shocks: dict[ScenarioName, MacroShockSpec] | None = None,
 ) -> dict[ScenarioName, pd.DataFrame]:
-    """Generate Base, Adverse, and Severe scenario DataFrames as a dictionary."""
+    """generate base, adverse, and severe scenario DataFrames as a dictionary."""
     shocks = custom_shocks or {}
     return {
         name: generate_macro_scenario(
@@ -276,9 +276,9 @@ def generate_historical_macro_panel(
     end_quarter: str = "2026Q4",
     seed: int = 123,
 ) -> pd.DataFrame:
-    """Generate a realistic historical macro-credit panel for satellite model calibration.
+    """generate a realistic historical macro-credit panel for satellite model calibration.
 
-    Spans ``n_quarters`` across multiple credit cycles (expansion, severe recession,
+    spans ``n_quarters`` across multiple credit cycles (expansion, severe recession,
     inflationary rate-hike cycle, and normalization) for all portfolio segments.
     """
     if n_quarters < 20:
@@ -289,7 +289,7 @@ def generate_historical_macro_panel(
     t = np.arange(n_quarters, dtype=float)
     quarters = [_shift_quarter(end_quarter, -(n_quarters - 1 - i)) for i in range(n_quarters)]
 
-    # Construct multi-cycle historical macroeconomic paths with AR(1) innovations.
+    # construct multi-cycle historical macroeconomic paths with AR(1) innovations.
     cycle_1 = np.exp(-0.5 * np.square((t - n_quarters * 0.30) / 4.2))
     cycle_2 = np.exp(-0.5 * np.square((t - n_quarters * 0.72) / 5.0))
     inflation_wave = np.exp(-0.5 * np.square((t - n_quarters * 0.65) / 4.5))
@@ -328,11 +328,11 @@ def generate_historical_macro_panel(
         ),
     )
 
-    # Structural logit-scale parameters calibrated by segment for PD, LGD, and Cure.
-    # Economically intuitive signs:
+    # structural logit-scale parameters calibrated by segment for PD, LGD, and cure.
+    # economically intuitive signs:
     # - PD increases with unemployment, unemployment velocity, rates, and inflation squeeze.
     # - LGD increases with unemployment and higher funding/discount rates.
-    # - Stage 2->1 cure rate decreases with unemployment, inflation, and rate burden.
+    # - stage 2->1 cure rate decreases with unemployment, inflation, and rate burden.
     segment_dgp: dict[SegmentName, dict[str, dict[str, float]]] = {
         "consumer_unsecured": {
             "pd": {
@@ -425,7 +425,7 @@ def generate_historical_macro_panel(
 
 @dataclass
 class SatelliteModelResult:
-    """Fitted statsmodels logit-OLS satellite model for a single segment and risk target."""
+    """fitted statsmodels logit-OLS satellite model for a single segment and risk target."""
 
     segment: SegmentName
     target: SatelliteTarget
@@ -452,12 +452,12 @@ class SatelliteModelResult:
         return sm.add_constant(x, has_constant="add")
 
     def predict_logit(self, scenario_df: pd.DataFrame) -> np.ndarray:
-        """Predict logit-scale risk parameter under the supplied macro scenario."""
+        """predict logit-scale risk parameter under the supplied macro scenario."""
         x = self._design_matrix(scenario_df)
         return np.asarray(self.model.predict(x), dtype=float)
 
     def predict_rate(self, scenario_df: pd.DataFrame) -> np.ndarray:
-        """Predict bounded (0, 1) rate (quarterly PD, LGD, or cure rate)."""
+        """predict bounded (0, 1) rate (quarterly PD, LGD, or cure rate)."""
         return np.asarray(expit(self.predict_logit(scenario_df)), dtype=float)
 
     def predict_multiplier(
@@ -465,18 +465,18 @@ class SatelliteModelResult:
         scenario_df: pd.DataFrame,
         baseline_rate: float | None = None,
     ) -> np.ndarray:
-        """Predict multiplicative stress factor relative to baseline rate."""
+        """predict multiplicative stress factor relative to baseline rate."""
         ref = self.baseline_rate if baseline_rate is None else baseline_rate
         if ref <= 0.0:
             raise ValueError("baseline_rate must be positive.")
         return self.predict_rate(scenario_df) / ref
 
     def predict_logit_shift(self, scenario_df: pd.DataFrame) -> np.ndarray:
-        """Predict additive log-odds shock relative to neutral baseline macro state."""
+        """predict additive log-odds shock relative to neutral baseline macro state."""
         return self.predict_logit(scenario_df) - self.baseline_logit
 
     def coefficients_table(self) -> pd.DataFrame:
-        """Return parameter estimates, standard errors, t-stats, and p-values."""
+        """return parameter estimates, standard errors, t-stats, and p-values."""
         return pd.DataFrame(
             {
                 "feature": self.model.params.index,
@@ -489,7 +489,7 @@ class SatelliteModelResult:
 
 
 class MacroSatelliteSuite:
-    """Collection of fitted econometric satellite models across segments and risk targets."""
+    """collection of fitted econometric satellite models across segments and risk targets."""
 
     def __init__(
         self,
@@ -506,16 +506,16 @@ class MacroSatelliteSuite:
         neutral_macro: MacroStartingPoint | None = None,
         seed: int = 123,
     ) -> MacroSatelliteSuite:
-        """Fit logit-OLS satellite models for PD, LGD, and cure rates across all segments.
+        """fit logit-OLS satellite models for PD, LGD, and cure rates across all segments.
 
-        Args:
-            historical_df: Optional historical macro-credit DataFrame. If ``None``,
+        args:
+            historical_df: optional historical macro-credit DataFrame. if ``None``,
                 generates a calibrated synthetic historical panel.
-            neutral_macro: Macro reference point used to define baseline rates and zero shift.
-            seed: Random seed used only when generating the default historical panel.
+            neutral_macro: macro reference point used to define baseline rates and zero shift.
+            seed: random seed used only when generating the default historical panel.
 
-        Returns:
-            A fitted ``MacroSatelliteSuite``.
+        returns:
+            a fitted ``MacroSatelliteSuite``.
         """
         panel = (
             generate_historical_macro_panel(seed=seed)
@@ -584,7 +584,7 @@ class MacroSatelliteSuite:
         segment: SegmentName,
         target: SatelliteTarget,
     ) -> SatelliteModelResult:
-        """Retrieve a fitted satellite model by segment and target."""
+        """retrieve a fitted satellite model by segment and target."""
         return self.models[(segment, target)]
 
     def project_scenario(
@@ -592,7 +592,7 @@ class MacroSatelliteSuite:
         scenario_df: pd.DataFrame,
         segments: Iterable[SegmentName] | None = None,
     ) -> pd.DataFrame:
-        """Project PD, LGD, and cure rates, multipliers, and logit shifts for a scenario."""
+        """project PD, LGD, and cure rates, multipliers, and logit shifts for a scenario."""
         target_segments = tuple(segments) if segments is not None else VALID_SEGMENTS
         frames: list[pd.DataFrame] = []
 
@@ -619,7 +619,7 @@ class MacroSatelliteSuite:
         return pd.concat(frames, ignore_index=True)
 
     def diagnostics_summary(self) -> pd.DataFrame:
-        """Return model fit and governance diagnostics across all segment satellite models."""
+        """return model fit and governance diagnostics across all segment satellite models."""
         records: list[dict[str, object]] = []
         for (seg, target), res in self.models.items():
             records.append(

@@ -1,10 +1,10 @@
-"""Multi-quarter ACL Roll-Forward and P&L / Net Margin / CET1 Capital sensitivity engine.
+"""multi-quarter ACL roll-forward and P&L / net margin / CET1 capital sensitivity engine.
 
-Reconciles quarterly Allowance for Credit Losses (ACL) roll-forwards:
-    Beginning ACL + Provision Expense - Gross Charge-Offs + Recoveries = Ending ACL
-for both US GAAP CECL (ASC 326) and IFRS 9 across Base, Adverse, Severe, and
-probability-weighted scenarios, alongside Net Interest Income (NII), NIM compression,
-non-accrual interest drag, PPNR, Pre-Tax Income, ROA, and CET1 capital impact (bps).
+reconciles quarterly allowance for credit losses (ACL) roll-forwards:
+    beginning ACL + provision expense - gross charge-offs + recoveries = ending ACL
+for both US GAAP CECL (ASC 326) and IFRS 9 across base, adverse, severe, and
+probability-weighted scenarios, alongside net interest income (NII), NIM compression,
+non-accrual interest drag, PPNR, pre-tax income, ROA, and CET1 capital impact (bps).
 """
 
 from __future__ import annotations
@@ -33,19 +33,19 @@ from cecl_macro_stress_engine.macro_scenarios import (
 
 @dataclass(frozen=True)
 class PnLConfig:
-    """Balance sheet, funding repricing, operating cost, and capital assumptions.
+    """balance sheet, funding repricing, operating cost, and capital assumptions.
 
-    Attributes:
-        base_funding_cost: Starting blended annual deposit and wholesale funding rate.
-        deposit_beta: Funding cost sensitivity to Fed Funds rate changes (0.0 to 1.0).
-        floating_repricing_beta: Floating-rate loan yield repricing sensitivity to Fed Funds.
-        non_interest_income_bps: Annualized fee/servicing income in bps of average assets.
-        non_interest_expense_bps: Annualized operating overhead in bps of average assets.
-        effective_tax_rate: Corporate income tax rate (e.g., 0.24 for 24%).
-        initial_cet1_ratio: Starting Common Equity Tier 1 capital ratio (e.g., 0.115 = 11.5%).
-        rwa_density: Risk-weighted asset density on drawn loan balances (e.g., 0.85 = 85%).
-        rollforward_quarters: Number of forecast quarters in the ACL and P&L schedule.
-        workout_quarters_non_accrual: Quarters newly defaulted loans stay in non-accrual workout.
+    attributes:
+        base_funding_cost: starting blended annual deposit and wholesale funding rate.
+        deposit_beta: funding cost sensitivity to Fed Funds rate changes (0.0 to 1.0).
+        floating_repricing_beta: floating-rate loan yield repricing sensitivity to Fed Funds.
+        non_interest_income_bps: annualized fee/servicing income in bps of average assets.
+        non_interest_expense_bps: annualized operating overhead in bps of average assets.
+        effective_tax_rate: corporate income tax rate (e.g., 0.24 for 24%).
+        initial_cet1_ratio: starting common equity tier 1 capital ratio (e.g., 0.115 = 11.5%).
+        rwa_density: risk-weighted asset density on drawn loan balances (e.g., 0.85 = 85%).
+        rollforward_quarters: number of forecast quarters in the ACL and P&L schedule.
+        workout_quarters_non_accrual: quarters newly defaulted loans stay in non-accrual workout.
     """
 
     base_funding_cost: float = 0.0240
@@ -79,7 +79,7 @@ class PnLConfig:
 
 @dataclass(frozen=True)
 class PnLRollForwardResult:
-    """Complete Phase 3 ACL roll-forward and P&L / capital sensitivity outputs."""
+    """complete phase 3 ACL roll-forward and P&L / capital sensitivity outputs."""
 
     acl_rollforward: pd.DataFrame
     pnl_schedule: pd.DataFrame
@@ -94,15 +94,15 @@ def _remaining_pv_matrix(
     q_end_idx: int,
     horizon_cap: int | None = None,
 ) -> np.ndarray:
-    """Discount remaining expected losses from ``q_end_idx + 1`` back to end of quarter ``q_end_idx``.
+    """discount remaining expected losses from ``q_end_idx + 1`` back to end of quarter ``q_end_idx``.
 
-    Args:
+    args:
         net_losses: ``(n_loans, total_quarters)`` array of quarterly undiscounted losses.
-        apr: ``(n_loans,)`` annual Effective Interest Rate per loan.
+        apr: ``(n_loans,)`` annual effective interest rate per loan.
         q_end_idx: 0-based index of the quarter just completed.
-        horizon_cap: Optional maximum number of forward quarters to include (e.g., 4 for 12m ECL).
+        horizon_cap: optional maximum number of forward quarters to include (e.g., 4 for 12m ECL).
 
-    Returns:
+    returns:
         ``(n_loans,)`` array of discounted remaining ECL at end of quarter ``q_end_idx``.
     """
     n_loans, total_q = net_losses.shape
@@ -128,7 +128,7 @@ def _compute_single_scenario_rollforward_and_pnl(
     credit_config: CreditModelConfig,
     pnl_config: PnLConfig,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Compute quarterly ACL roll-forward and P&L / capital schedules for one macro scenario."""
+    """compute quarterly ACL roll-forward and P&L / capital schedules for one macro scenario."""
     macro_horizon = int(macro_projections["quarter_index"].max())
     max_rem = int(loans_df["remaining_term_quarters"].max())
     total_q = max(macro_horizon, max_rem)
@@ -170,13 +170,13 @@ def _compute_single_scenario_rollforward_and_pnl(
     curr_bal = loans_df["current_balance"].to_numpy(dtype=float)
     init_stage3 = loans_df["ifrs9_stage"].to_numpy(dtype=int) == 3
 
-    # Drawn principal schedule (installment uses amortized/prepaid EAD; revolving uses drawn bal).
+    # drawn principal schedule (installment uses amortized/prepaid EAD; revolving uses drawn bal).
     drawn_bal_mat = np.where(
         is_revolving[:, None],
         np.where(pd_ts.active_mask, curr_bal[:, None], 0.0),
         ead_mat,
     )
-    # Survival probability entering each quarter (performing loans only; initial Stage 3 = 0).
+    # survival probability entering each quarter (performing loans only; initial stage 3 = 0).
     surv_enter = np.ones_like(pd_ts.survival_prob)
     if total_q > 1:
         surv_enter[:, 1:] = pd_ts.survival_prob[:, :-1]
@@ -196,7 +196,7 @@ def _compute_single_scenario_rollforward_and_pnl(
     beg_acl_cecl = float(initial_acl_cecl)
     beg_acl_ifrs9 = float(initial_acl_ifrs9)
 
-    # Track initial Stage 3 drawn balance decaying cleanly across workout quarters.
+    # track initial stage 3 drawn balance decaying cleanly across workout quarters.
     init_s3_bal_vec = np.where(init_stage3, curr_bal, 0.0)
     workout_q = pnl_config.workout_quarters_non_accrual
 
@@ -208,7 +208,7 @@ def _compute_single_scenario_rollforward_and_pnl(
         ff_q = float(ff_path[q_idx])
         ff_delta_dec = (ff_q - ff_0) / 100.0
 
-        # 1. ACL Roll-Forward (CECL and IFRS 9).
+        # 1. ACL roll-forward (CECL and IFRS 9).
         gco = float(gross_defaults_mat[:, q_idx].sum())
         rec = float(recoveries_mat[:, q_idx].sum())
         nco = gco - rec
@@ -225,9 +225,9 @@ def _compute_single_scenario_rollforward_and_pnl(
         provision_cecl = reserve_build_cecl + nco
         provision_ifrs9 = reserve_build_ifrs9 + nco
 
-        # 2. Earning vs. Non-Accrual Balances and Interest Income / Expense.
+        # 2. earning vs. non-accrual balances and interest income / expense.
         accruing_vec = drawn_bal_mat[:, q_idx] * surv_enter[:, q_idx]
-        # Non-accrual workout balance: trailing defaults over workout_q + remaining initial S3.
+        # non-accrual workout balance: trailing defaults over workout_q + remaining initial S3.
         win_start = max(0, q_idx - workout_q + 1)
         trailing_defaults_vec = gross_defaults_mat[:, win_start : q_idx + 1].sum(axis=1)
         s3_decay = max(0.0, 1.0 - q_idx / float(workout_q))
@@ -261,7 +261,7 @@ def _compute_single_scenario_rollforward_and_pnl(
         non_int_expense = total_bal_q * (pnl_config.non_interest_expense_bps / 10_000.0) / 4.0
         ppnr = nii + non_int_income - non_int_expense
 
-        # 3. Pre-Tax Income, Net Income, ROA, and CET1 Capital Trajectory.
+        # 3. pre-tax income, net income, ROA, and CET1 capital trajectory.
         pre_tax_cecl = ppnr - provision_cecl
         pre_tax_ifrs9 = ppnr - provision_ifrs9
 
@@ -343,7 +343,7 @@ def _compute_single_scenario_rollforward_and_pnl(
             }
         )
 
-        # Carry ending ACL into next quarter's beginning ACL cleanly.
+        # carry ending ACL into next quarter's beginning ACL cleanly.
         beg_acl_cecl = end_acl_cecl
         beg_acl_ifrs9 = end_acl_ifrs9
 
@@ -354,7 +354,7 @@ def _weight_rollforward(
     rf_by_scen: dict[ScenarioName, pd.DataFrame],
     weights: ScenarioWeights,
 ) -> pd.DataFrame:
-    """Compute probability-weighted ACL roll-forward preserving exact accounting identities."""
+    """compute probability-weighted ACL roll-forward preserving exact accounting identities."""
     w_map = weights.as_dict()
     base_df = rf_by_scen["base"].copy()
     sum_cols = (
@@ -391,7 +391,7 @@ def _weight_pnl(
     weights: ScenarioWeights,
     pnl_config: PnLConfig,
 ) -> pd.DataFrame:
-    """Compute probability-weighted P&L and CET1 schedule across Base, Adverse, and Severe."""
+    """compute probability-weighted P&L and CET1 schedule across base, adverse, and severe."""
     w_map = weights.as_dict()
     base_df = pnl_by_scen["base"].copy()
     weighted = base_df.loc[:, ["quarter_index", "quarter"]].copy()
@@ -470,7 +470,7 @@ def _build_executive_summary(
     pnl_all: pd.DataFrame,
     pnl_config: PnLConfig,
 ) -> pd.DataFrame:
-    """Summarize cumulative multi-quarter P&L, provisions, NCOs, NIM, and trough CET1 by scenario."""
+    """summarize cumulative multi-quarter P&L, provisions, NCOs, NIM, and trough CET1 by scenario."""
     rows: list[dict[str, object]] = []
     init_cet1_pct = pnl_config.initial_cet1_ratio * 100.0
     for scen in (*VALID_SCENARIOS, "weighted"):
@@ -512,7 +512,7 @@ def _build_executive_summary(
 
 
 class PnLRollForwardEngine:
-    """Multi-quarter ACL Roll-Forward and P&L / Net Margin / CET1 Capital sensitivity engine."""
+    """multi-quarter ACL roll-forward and P&L / net margin / CET1 capital sensitivity engine."""
 
     def __init__(
         self,
@@ -540,17 +540,17 @@ class PnLRollForwardEngine:
         initial_acl_cecl: float | None = None,
         initial_acl_ifrs9: float | None = None,
     ) -> PnLRollForwardResult:
-        """Run full CECL/IFRS 9 ACL stress test, quarterly roll-forward, and P&L projection.
+        """run full CECL/IFRS 9 ACL stress test, quarterly roll-forward, and P&L projection.
 
-        Args:
-            loans_df: Loan portfolio DataFrame.
-            scenarios: Optional dict of ``base``, ``adverse``, ``severe`` macro DataFrames.
-            horizon_quarters: Forecast horizon in quarters when generating default scenarios.
-            weights: Optional override for ``ScenarioWeights``.
-            initial_acl_cecl: Optional Day-0 Beginning CECL ACL (defaults to TTC baseline CECL).
-            initial_acl_ifrs9: Optional Day-0 Beginning IFRS 9 ACL (defaults to TTC baseline IFRS 9).
+        args:
+            loans_df: loan portfolio DataFrame.
+            scenarios: optional dict of ``base``, ``adverse``, ``severe`` macro DataFrames.
+            horizon_quarters: forecast horizon in quarters when generating default scenarios.
+            weights: optional override for ``ScenarioWeights``.
+            initial_acl_cecl: optional day-0 beginning CECL ACL (defaults to TTC baseline CECL).
+            initial_acl_ifrs9: optional day-0 beginning IFRS 9 ACL (defaults to TTC baseline IFRS 9).
 
-        Returns:
+        returns:
             ``PnLRollForwardResult`` with quarterly ACL roll-forwards, P&L / CET1 schedules,
             executive summary table, and the underlying ``ACLEngineResult``.
         """

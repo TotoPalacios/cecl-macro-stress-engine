@@ -1,4 +1,4 @@
-"""Unit tests for multi-quarter macro scenarios and statsmodels satellite models."""
+"""unit tests for multi-quarter macro scenarios and statsmodels satellite models."""
 
 from __future__ import annotations
 
@@ -59,7 +59,7 @@ def test_custom_shock_override_shifts_macro_path() -> None:
     assert np.isclose(u_diff.iloc[3], 2.5, atol=1e-2)
     assert np.isclose(ff_diff.iloc[3], 1.25, atol=1e-2)
     assert np.isclose(cpi_diff.iloc[3], 1.5, atol=1e-2)
-    # Shock decays smoothly after peak quarter.
+    # shock decays smoothly after peak quarter.
     assert u_diff.iloc[-1] < u_diff.iloc[3]
 
 
@@ -71,7 +71,7 @@ def test_satellite_suite_econometric_fit_and_monotonic_stress() -> None:
     diag = suite.diagnostics_summary()
     assert len(diag) == len(VALID_SEGMENTS) * 3
 
-    # Verify high explanatory power and economically correct signs for unemployment.
+    # verify high explanatory power and economically correct signs for unemployment.
     for seg in VALID_SEGMENTS:
         pd_mod = suite.get_model(seg, "pd")
         lgd_mod = suite.get_model(seg, "lgd")
@@ -98,14 +98,14 @@ def test_satellite_suite_econometric_fit_and_monotonic_stress() -> None:
         a = proj_adv.loc[proj_adv["segment"] == seg]
         s = proj_sev.loc[proj_sev["segment"] == seg]
 
-        # Peak PD and LGD multipliers must strictly increase with scenario severity.
+        # peak PD and LGD multipliers must strictly increase with scenario severity.
         assert b["pd_multiplier"].max() < a["pd_multiplier"].max() < s["pd_multiplier"].max()
         assert b["lgd_multiplier"].max() < a["lgd_multiplier"].max() < s["lgd_multiplier"].max()
 
-        # Trough cure multiplier must strictly decrease with scenario severity.
+        # trough cure multiplier must strictly decrease with scenario severity.
         assert s["cure_multiplier"].min() < a["cure_multiplier"].min() < b["cure_multiplier"].min()
 
-        # Predicted probabilities remain strictly bounded in (0, 1).
+        # predicted probabilities remain strictly bounded in (0, 1).
         for df_seg in (b, a, s):
             assert ((df_seg["predicted_quarterly_pd"] > 0.0) & (df_seg["predicted_quarterly_pd"] < 1.0)).all()
             assert ((df_seg["predicted_lgd"] > 0.0) & (df_seg["predicted_lgd"] < 1.0)).all()

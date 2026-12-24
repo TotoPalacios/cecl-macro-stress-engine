@@ -1,5 +1,5 @@
-/* Interactive static showcase for cecl-macro-stress-engine.
- * Loads precomputed verified outputs from data/showcase_snapshot.json.
+/* interactive static showcase for cecl-macro-stress-engine.
+ * loads precomputed verified outputs from data/showcase_snapshot.json.
  */
 
 (function () {
@@ -96,7 +96,7 @@
     }
   }
 
-  /* Vertical downward gradient helper for bar charts */
+  /* vertical downward gradient helper for bar charts */
   function makeVerticalGradient(ctx, topColor, bottomColor) {
     const height = ctx.canvas.clientHeight || 290;
     const grad = ctx.createLinearGradient(0, 0, 0, height);
@@ -105,7 +105,7 @@
     return grad;
   }
 
-  /* Horizontal gradient helper for Tornado bar charts */
+  /* horizontal gradient helper for tornado bar charts */
   function makeHorizontalGradient(ctx, leftColor, rightColor) {
     const width = ctx.canvas.clientWidth || 500;
     const grad = ctx.createLinearGradient(0, 0, width, 0);
@@ -114,7 +114,7 @@
     return grad;
   }
 
-  /* Liquid Glass external tooltip for Chart.js (true CSS backdrop-filter) */
+  /* liquid glass external tooltip for Chart.js (true CSS backdrop-filter) */
   function getOrCreateTooltipEl() {
     let el = document.getElementById("lg-chart-tooltip");
     if (!el) {

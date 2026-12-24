@@ -1,4 +1,4 @@
-"""Unit tests for the synthetic loan tape generator and DuckDB/Parquet store."""
+"""unit tests for the synthetic loan tape generator and DuckDB/Parquet store."""
 
 from __future__ import annotations
 
@@ -44,7 +44,7 @@ def test_segment_mix_and_financial_invariants() -> None:
     assert set(df["origination_rating"]).issubset(set(RATING_GRADES))
     assert set(df["current_rating"]).issubset(set(RATING_GRADES))
 
-    # Term and balance invariants.
+    # term and balance invariants.
     assert (df["loan_age_quarters"] >= 0).all()
     assert (df["remaining_term_quarters"] >= 1).all()
     assert (df["loan_age_quarters"] + df["remaining_term_quarters"] == df["original_term_quarters"]).all()
@@ -56,17 +56,17 @@ def test_segment_mix_and_financial_invariants() -> None:
         atol=1e-2,
     )
 
-    # Installment loans amortize cleanly and have zero undrawn commitments.
+    # installment loans amortize cleanly and have zero undrawn commitments.
     installment = df.loc[df["facility_type"] == "installment"]
     assert (installment["current_balance"] <= installment["original_balance"] + 1e-6).all()
     assert (installment["undrawn_commitment"] == 0.0).all()
 
-    # Auto segment has 0% revolving share by default and positive LTVs.
+    # auto segment has 0% revolving share by default and positive LTVs.
     auto = df.loc[df["segment"] == "auto"]
     assert (auto["facility_type"] == "installment").all()
     assert (auto["ltv"] > 0.0).all()
 
-    # Risk parameters stay strictly bounded.
+    # risk parameters stay strictly bounded.
     assert ((df["ttc_pd_12m"] > 0.0) & (df["ttc_pd_12m"] < 1.0)).all()
     assert ((df["base_lgd"] >= 0.15) & (df["base_lgd"] <= 0.90)).all()
 
@@ -82,11 +82,11 @@ def test_ifrs9_staging_and_sicr_rules() -> None:
     assert len(stage_1) > len(stage_2) > 0
     assert len(stage_3) > 0
 
-    # Stage 3 aligns with >= 90 DPD and non-accrual status.
+    # stage 3 aligns with >= 90 DPD and non-accrual status.
     assert (stage_3["days_past_due"] >= 90).all()
     assert stage_3["non_accrual"].all()
 
-    # Stage 2 loans have DPD < 90 and meet at least one SICR trigger.
+    # stage 2 loans have DPD < 90 and meet at least one SICR trigger.
     assert (stage_2["days_past_due"] < 90).all()
     assert (~stage_2["non_accrual"]).all()
     sicr_trigger = (
@@ -96,7 +96,7 @@ def test_ifrs9_staging_and_sicr_rules() -> None:
     )
     assert sicr_trigger.all()
 
-    # Stage 1 loans have no delinquency and no SICR deterioration.
+    # stage 1 loans have no delinquency and no SICR deterioration.
     assert (stage_1["days_past_due"] < 30).all()
     assert (stage_1["rating_notch_change"] < cfg.sicr_notch_threshold).all()
     assert ((stage_1["origination_fico"] - stage_1["current_fico"]) < cfg.sicr_fico_drop_threshold).all()

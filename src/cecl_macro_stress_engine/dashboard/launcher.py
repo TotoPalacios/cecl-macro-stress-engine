@@ -1,4 +1,4 @@
-"""Console entry point to launch the local Streamlit dashboard."""
+"""console entry point to launch the local Streamlit dashboard."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from pathlib import Path
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Launch the CECL & IFRS 9 Streamlit dashboard using the active Python interpreter."""
+    """launch the CECL & IFRS 9 Streamlit dashboard using the active Python interpreter."""
     app_path = Path(__file__).resolve().with_name("app.py")
     extra_args = sys.argv[1:] if argv is None else argv
     cmd = [sys.executable, "-m", "streamlit", "run", str(app_path), *extra_args]

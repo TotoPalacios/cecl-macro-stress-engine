@@ -16,7 +16,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 import streamlit as st
 
-# Ensure src/ is resolvable when launched directly on Streamlit Community Cloud
+# ensure src/ is resolvable when launched directly on Streamlit Community Cloud
 _SRC_DIR = Path(__file__).resolve().parents[2]
 if str(_SRC_DIR) not in sys.path:
     sys.path.insert(0, str(_SRC_DIR))
@@ -56,7 +56,7 @@ from cecl_macro_stress_engine.validation import (
     run_tornado_sensitivity,
 )
 
-# Global Display Label Mappings (zero raw snake_case in UI)
+# global display label mappings (zero raw snake_case in UI)
 SCENARIO_LABELS: dict[str, str] = {
     "ttc_baseline": "TTC Baseline",
     "base": "Base",
@@ -146,7 +146,7 @@ def _apply_carp_layout(
     legend_title: str | None = None,
     horizontal_bars: bool = False,
 ) -> go.Figure:
-    """Apply unified Liquid Glass layout styling with generous margins and automargin."""
+    """apply unified liquid glass layout styling with generous margins and automargin."""
     return apply_liquid_glass_layout(
         fig,
         height=height,
@@ -165,7 +165,7 @@ def _apply_quarterly_xaxis(
     year_only_labels: bool = False,
     every_n_years: int = 1,
 ) -> go.Figure:
-    """Format categorical YYYYQn X-axes with clean horizontal ticks and zero clipping."""
+    """format categorical YYYYQn X-axes with clean horizontal ticks and zero clipping."""
     ordered = list(dict.fromkeys(str(q) for q in quarters))
     if not ordered:
         return fig
@@ -197,7 +197,7 @@ def _apply_quarterly_xaxis(
 
 
 def _render_segment_attribution_table(seg_df: pd.DataFrame) -> None:
-    """Format and render the Weighted Segment Attribution DataFrame."""
+    """format and render the weighted segment attribution DataFrame."""
     display = seg_df.copy()
     display["segment"] = display["segment"].map(_format_segment_label)
     cols = [
@@ -248,7 +248,7 @@ def _render_segment_attribution_table(seg_df: pd.DataFrame) -> None:
 
 
 def _render_acl_rollforward_table(rf_df: pd.DataFrame) -> None:
-    """Format and render the Quarterly ACL Roll-Forward DataFrame."""
+    """format and render the quarterly ACL roll-forward DataFrame."""
     cols = [
         "quarter",
         "ending_portfolio_balance",
@@ -295,7 +295,7 @@ def _render_acl_rollforward_table(rf_df: pd.DataFrame) -> None:
 
 
 def _render_executive_pnl_table(exec_df: pd.DataFrame) -> None:
-    """Format and render the Cumulative P&L and Capital Executive Summary table."""
+    """format and render the cumulative P&L and capital executive summary table."""
     display = exec_df.copy()
     display["scenario"] = display["scenario"].map(_format_scenario_label)
     cols = [
@@ -372,7 +372,7 @@ def _render_executive_pnl_table(exec_df: pd.DataFrame) -> None:
 
 
 def _render_validation_scorecard_table(scorecard_df: pd.DataFrame) -> None:
-    """Format and render the SR 11-7 Model Validation Scorecard table."""
+    """format and render the SR 11-7 model validation scorecard table."""
     display = scorecard_df.copy()
     display["segment"] = display["segment"].map(_format_segment_label)
     display["target"] = display["target"].map(_format_target_label)
@@ -422,7 +422,7 @@ def _render_validation_scorecard_table(scorecard_df: pd.DataFrame) -> None:
 
 
 def _render_tornado_table(tornado_df: pd.DataFrame, *, is_currency: bool) -> None:
-    """Format and render a Tornado sensitivity DataFrame with clean Title Case columns."""
+    """format and render a tornado sensitivity DataFrame with clean title case columns."""
     val_fmt = "$%.2fM" if is_currency else "%.2f%%"
     delta_fmt = "$%+.2fM" if is_currency else "%+.2f pp"
     unit_lbl = "($M)" if is_currency else "(%)"
@@ -450,7 +450,7 @@ def _render_tornado_table(tornado_df: pd.DataFrame, *, is_currency: bool) -> Non
 
 
 def _render_satellite_diagnostics_table(diag_df: pd.DataFrame) -> None:
-    """Format and render full-sample statsmodels satellite diagnostics."""
+    """format and render full-sample statsmodels satellite diagnostics."""
     display = diag_df.copy()
     display["segment"] = display["segment"].map(_format_segment_label)
     display["target"] = display["target"].map(_format_target_label)
@@ -627,7 +627,7 @@ def _build_tornado_figure(
     low_color: str,
     high_color: str,
 ) -> go.Figure:
-    """Build a CARP-styled horizontal Tornado sensitivity chart sorted by total swing."""
+    """build a CARP-styled horizontal tornado sensitivity chart sorted by total swing."""
     ordered = tornado_df.iloc[::-1].reset_index(drop=True)
     fig = go.Figure()
     fig.add_trace(
@@ -675,7 +675,7 @@ def _build_tornado_figure(
 
 
 def main() -> None:
-    """Render the Streamlit CECL & IFRS 9 macroeconomic stress testing dashboard."""
+    """render the Streamlit CECL & IFRS 9 macroeconomic stress testing dashboard."""
     st.set_page_config(
         page_title="CECL & IFRS 9 Macro Stress Engine",
         page_icon=":bar_chart:",
@@ -816,7 +816,7 @@ def main() -> None:
         unsafe_allow_html=True,
     )
 
-    # Executive KPI Strip
+    # executive KPI strip
     k1, k2, k3, k4, k5 = st.columns(5)
     k1.metric(
         "Weighted CECL ECL",

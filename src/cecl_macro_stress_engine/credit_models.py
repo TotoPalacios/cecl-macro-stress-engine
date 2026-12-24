@@ -1,10 +1,10 @@
-"""Credit risk term-structure models: PIT PD, downturn LGD, EAD, and IFRS 9 staging.
+"""credit risk term-structure models: PIT PD, downturn LGD, EAD, and IFRS 9 staging.
 
-Provides vectorized loan-level quarterly projections for:
-- Marginal and cumulative Point-in-Time (PIT) PDs with vintage seasoning and R&S reversion.
-- Downturn-adjusted LGD curves with macro and collateral haircut sensitivities.
+provides vectorized loan-level quarterly projections for:
+- marginal and cumulative point-in-time (PIT) PDs with vintage seasoning and R&S reversion.
+- downturn-adjusted LGD curves with macro and collateral haircut sensitivities.
 - EAD schedules combining amortization, rate-sensitive CPR prepayments, and revolving CCFs.
-- IFRS 9 SICR stage evaluation and macro-sensitive 3x3 Stage 1/2/3 transition matrices.
+- IFRS 9 SICR stage evaluation and macro-sensitive 3x3 stage 1/2/3 transition matrices.
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ from scipy.special import expit, logit
 
 from cecl_macro_stress_engine.data_generator import VALID_SEGMENTS, SegmentName
 
-# Systematic macro cyclicality beta by internal rating grade (R1 resilient, R7 highly cyclical).
+# systematic macro cyclicality beta by internal rating grade (R1 resilient, R7 highly cyclical).
 RATING_MACRO_BETA: dict[str, float] = {
     "R1": 0.65,
     "R2": 0.75,
@@ -31,23 +31,23 @@ RATING_MACRO_BETA: dict[str, float] = {
 
 @dataclass(frozen=True)
 class CreditModelConfig:
-    """Parameters governing PD seasoning, LGD downturns, EAD behavior, and IFRS 9 SICR.
+    """parameters governing PD seasoning, LGD downturns, EAD behavior, and IFRS 9 SICR.
 
-    Attributes:
-        base_cpr_by_segment: Baseline annual Conditional Prepayment Rate for installment loans.
-        cpr_rate_sensitivity: Annual CPR shift per 1 pp market rate drop below starting rate.
-        ccf_by_segment_stage: Credit Conversion Factors for undrawn revolving lines by stage.
-        ccf_macro_uplift_per_unemp_pp: Additive CCF uplift per 1 pp unemployment above neutral.
-        collateral_lgd_haircut_per_unemp_pp: Additive LGD collateral haircut per 1 pp stress.
-        neutral_unemployment_rate: Long-run neutral unemployment benchmark (pp).
-        sicr_pd_ratio_threshold: Relative 12m PD multiple triggering Stage 2 (e.g., 2.0x).
-        sicr_pd_abs_bps_threshold: Absolute 12m PD increase (bps) triggering Stage 2.
-        sicr_pd_min_floor_bps: Low-credit-risk floor (bps) before relative doubling applies.
-        sicr_dpd_threshold: Delinquency backstop (days past due) triggering Stage 2.
-        sicr_notch_threshold: Internal rating notch deterioration triggering Stage 2.
-        sicr_fico_drop_threshold: FICO drop from origination triggering Stage 2.
-        cure_pd_ratio_threshold: Max PD ratio allowing a non-delinquent Stage 2 loan to cure.
-        reversion_quarters: Straight-line reversion quarters to TTC beyond R&S macro horizon.
+    attributes:
+        base_cpr_by_segment: baseline annual conditional prepayment rate for installment loans.
+        cpr_rate_sensitivity: annual CPR shift per 1 pp market rate drop below starting rate.
+        ccf_by_segment_stage: credit conversion factors for undrawn revolving lines by stage.
+        ccf_macro_uplift_per_unemp_pp: additive CCF uplift per 1 pp unemployment above neutral.
+        collateral_lgd_haircut_per_unemp_pp: additive LGD collateral haircut per 1 pp stress.
+        neutral_unemployment_rate: long-run neutral unemployment benchmark (pp).
+        sicr_pd_ratio_threshold: relative 12m PD multiple triggering stage 2 (e.g., 2.0x).
+        sicr_pd_abs_bps_threshold: absolute 12m PD increase (bps) triggering stage 2.
+        sicr_pd_min_floor_bps: low-credit-risk floor (bps) before relative doubling applies.
+        sicr_dpd_threshold: delinquency backstop (days past due) triggering stage 2.
+        sicr_notch_threshold: internal rating notch deterioration triggering stage 2.
+        sicr_fico_drop_threshold: FICO drop from origination triggering stage 2.
+        cure_pd_ratio_threshold: max PD ratio allowing a non-delinquent stage 2 loan to cure.
+        reversion_quarters: straight-line reversion quarters to TTC beyond R&S macro horizon.
     """
 
     base_cpr_by_segment: dict[SegmentName, float] = field(
@@ -95,7 +95,7 @@ class CreditModelConfig:
 
 @dataclass(frozen=True)
 class PDTermStructure:
-    """Loan-by-quarter PIT PD matrices and summary horizons."""
+    """loan-by-quarter PIT PD matrices and summary horizons."""
 
     conditional_pd: np.ndarray
     marginal_pd: np.ndarray
@@ -112,7 +112,7 @@ def _extend_macro_series(
     neutral_value: float,
     reversion_quarters: int,
 ) -> np.ndarray:
-    """Extend an R&S macro series to ``total_quarters`` via straight-line reversion to neutral."""
+    """extend an R&S macro series to ``total_quarters`` via straight-line reversion to neutral."""
     horizon = len(values)
     if total_quarters <= horizon:
         return values[:total_quarters].astype(float)
@@ -131,7 +131,7 @@ def _build_segment_macro_arrays(
     total_quarters: int,
     config: CreditModelConfig,
 ) -> dict[SegmentName, dict[str, np.ndarray]]:
-    """Extract and R&S-revert segment macro arrays to length ``total_quarters``."""
+    """extract and R&S-revert segment macro arrays to length ``total_quarters``."""
     result: dict[SegmentName, dict[str, np.ndarray]] = {}
     for seg in VALID_SEGMENTS:
         seg_df = macro_projections.loc[macro_projections["segment"] == seg].sort_values(
@@ -180,7 +180,7 @@ def seasoning_multiplier(
     age_quarters: np.ndarray,
     segment: SegmentName,
 ) -> np.ndarray:
-    """Compute hump-shaped vintage seasoning PD multiplier as a function of loan age (quarters)."""
+    """compute hump-shaped vintage seasoning PD multiplier as a function of loan age (quarters)."""
     age = np.maximum(age_quarters.astype(float), 0.0)
     if segment == "consumer_unsecured":
         peak_age, peak_lift, floor = 5.0, 0.22, 0.68
@@ -189,7 +189,7 @@ def seasoning_multiplier(
     else:  # sme_commercial
         peak_age, peak_lift, floor = 8.5, 0.18, 0.74
 
-    # Smooth gamma-like hump peaking at peak_age, then decaying toward mature floor.
+    # smooth gamma-like hump peaking at peak_age, then decaying toward mature floor.
     ratio = (age + 1.0) / (peak_age + 1.0)
     hump = ratio * np.exp(1.0 - ratio)
     return np.clip(floor + (1.0 - floor + peak_lift) * hump, 0.50, 1.35)
@@ -202,18 +202,18 @@ def project_pd_term_structure(
     config: CreditModelConfig | None = None,
     apply_macro: bool = True,
 ) -> PDTermStructure:
-    """Compute loan-by-quarter marginal and cumulative PIT PD term structures.
+    """compute loan-by-quarter marginal and cumulative PIT PD term structures.
 
-    Args:
-        loans_df: Loan portfolio tape matching ``LOAN_TAPE_COLUMNS``.
-        macro_projections: Output of ``MacroSatelliteSuite.project_scenario``.
-        total_quarters: Number of projection quarters. Defaults to the maximum of the
+    args:
+        loans_df: loan portfolio tape matching ``LOAN_TAPE_COLUMNS``.
+        macro_projections: output of ``MacroSatelliteSuite.project_scenario``.
+        total_quarters: number of projection quarters. defaults to the maximum of the
             macro horizon and the longest ``remaining_term_quarters`` in ``loans_df``.
-        config: Optional ``CreditModelConfig``.
-        apply_macro: If ``False``, sets macro logit shifts to zero (pure TTC baseline).
+        config: optional ``CreditModelConfig``.
+        apply_macro: if ``False``, sets macro logit shifts to zero (pure TTC baseline).
 
-    Returns:
-        A ``PDTermStructure`` with ``(n_loans, total_quarters)`` matrices and summaries.
+    returns:
+        a ``PDTermStructure`` with ``(n_loans, total_quarters)`` matrices and summaries.
     """
     cfg = config or CreditModelConfig()
     n_loans = len(loans_df)
@@ -258,16 +258,16 @@ def project_pd_term_structure(
         )
         conditional_pd[seg_mask] = expit(logit(q_pd_seas) + shift)
 
-    # Zero out inactive quarters beyond contractual maturity.
+    # zero out inactive quarters beyond contractual maturity.
     conditional_pd = np.where(active_mask, np.clip(conditional_pd, 0.0, 0.9999), 0.0)
 
-    # Stage 3 (credit-impaired / >= 90 DPD) loans are already defaulted: PD = 1.0 at Q1.
+    # stage 3 (credit-impaired / >= 90 DPD) loans are already defaulted: PD = 1.0 at Q1.
     stage3_mask = stages == 3
     if np.any(stage3_mask):
         conditional_pd[stage3_mask, :] = 0.0
         conditional_pd[stage3_mask, 0] = 1.0
 
-    # Survival probability entering quarter t: S_{t-1} = prod_{k < t} (1 - h_k).
+    # survival probability entering quarter t: S_{t-1} = prod_{k < t} (1 - h_k).
     one_minus_h = 1.0 - conditional_pd
     cum_surv_end = np.cumprod(one_minus_h, axis=1)
     survival_enter = np.ones_like(conditional_pd)
@@ -299,7 +299,7 @@ def project_lgd_term_structure(
     config: CreditModelConfig | None = None,
     apply_macro: bool = True,
 ) -> np.ndarray:
-    """Project loan-by-quarter downturn-adjusted LGD curves bounded in [0.05, 0.98]."""
+    """project loan-by-quarter downturn-adjusted LGD curves bounded in [0.05, 0.98]."""
     cfg = config or CreditModelConfig()
     n_loans = len(loans_df)
     macro_horizon = int(macro_projections["quarter_index"].max())
@@ -349,13 +349,13 @@ def project_ead_term_structure(
     stressed_stages: np.ndarray | None = None,
     apply_macro: bool = True,
 ) -> np.ndarray:
-    """Project quarterly Exposure at Default (EAD) schedules for installment and revolving loans.
+    """project quarterly exposure at default (EAD) schedules for installment and revolving loans.
 
-    - Installment loans: level-payment principal amortization adjusted by rate-sensitive
-      Conditional Prepayment Rates (CPR).
-    - Revolving lines: drawn balance plus stage- and macro-sensitive Credit Conversion Factor
+    - installment loans: level-payment principal amortization adjusted by rate-sensitive
+      conditional prepayment rates (CPR).
+    - revolving lines: drawn balance plus stage- and macro-sensitive credit conversion factor
       (CCF) applied to undrawn commitments.
-    - Stage 3 loans: full current exposure (plus Stage 3 CCF on undrawn revolving lines) at Q1.
+    - stage 3 loans: full current exposure (plus stage 3 CCF on undrawn revolving lines) at Q1.
     """
     cfg = config or CreditModelConfig()
     n_loans = len(loans_df)
@@ -382,7 +382,7 @@ def project_ead_term_structure(
 
     ead_mat = np.zeros((n_loans, n_quarters), dtype=float)
 
-    # 1. Installment loans: scheduled amortization + macro rate-sensitive CPR prepayment.
+    # 1. installment loans: scheduled amortization + macro rate-sensitive CPR prepayment.
     inst_mask = ~is_revolving
     if np.any(inst_mask):
         r_q = np.maximum(apr[inst_mask, None] / 4.0, 1e-6)
@@ -412,13 +412,13 @@ def project_ead_term_structure(
                 surv[1:] = np.cumprod(1.0 - sqm[:-1])
             prepay_surv[sub] = surv[None, :]
 
-        # Already-defaulted Stage 3 installment loans do not prepay.
+        # already-defaulted stage 3 installment loans do not prepay.
         inst_stage3 = stages[inst_mask] == 3
         prepay_surv[inst_stage3, :] = 1.0
 
         ead_mat[inst_mask] = curr_bal[inst_mask, None] * amort_factor * prepay_surv
 
-    # 2. Revolving facilities: drawn balance + CCF * undrawn commitment.
+    # 2. revolving facilities: drawn balance + CCF * undrawn commitment.
     if np.any(is_revolving):
         rev_indices = np.where(is_revolving)[0]
         for seg in VALID_SEGMENTS:
@@ -451,17 +451,17 @@ def evaluate_sicr_staging(
     pd_term_structure: PDTermStructure,
     config: CreditModelConfig | None = None,
 ) -> pd.DataFrame:
-    """Evaluate IFRS 9 stressed staging using quantitative PD SICR and qualitative backstops.
+    """evaluate IFRS 9 stressed staging using quantitative PD SICR and qualitative backstops.
 
-    Stage assignment rules:
-    - Stage 3: ``days_past_due >= 90`` or initially Stage 3 (credit-impaired).
-    - Stage 2 (SICR): Not Stage 3 AND any of:
+    stage assignment rules:
+    - stage 3: ``days_past_due >= 90`` or initially stage 3 (credit-impaired).
+    - stage 2 (SICR): not stage 3 and any of:
       * ``days_past_due >= sicr_dpd_threshold`` (30 DPD backstop),
       * ``rating_notch_change >= sicr_notch_threshold``,
       * ``origination_fico - current_fico >= sicr_fico_drop_threshold``,
-      * Quantitative PD doubling (``stressed_pd_12m / ttc_pd_12m >= 2.0`` and
-        ``stressed_pd_12m >= 50 bps``), OR absolute PD jump ``>= +200 bps``.
-    - Cure (Stage 2 -> Stage 1): Initially Stage 2 loans with ``dpd < 30``, no severe rating
+      * quantitative PD doubling (``stressed_pd_12m / ttc_pd_12m >= 2.0`` and
+        ``stressed_pd_12m >= 50 bps``), or absolute PD jump ``>= +200 bps``.
+    - cure (stage 2 -> stage 1): initially stage 2 loans with ``dpd < 30``, no severe rating
       or FICO trigger, and ``stressed_pd_12m / ttc_pd_12m <= cure_pd_ratio_threshold``.
     """
     cfg = config or CreditModelConfig()
@@ -474,7 +474,7 @@ def evaluate_sicr_staging(
     )
     ttc_pd_12m = np.clip(loans_df["ttc_pd_12m"].to_numpy(dtype=float), 1e-6, 0.99)
     rem_q_capped = np.minimum(loans_df["remaining_term_quarters"].to_numpy(dtype=float), 4.0)
-    # Match TTC horizon to remaining quarters for loans maturing within 12 months.
+    # match TTC horizon to remaining quarters for loans maturing within 12 months.
     ttc_pd_matched = np.clip(1.0 - np.power(1.0 - ttc_pd_12m, rem_q_capped / 4.0), 1e-6, 0.99)
     stressed_pd_12m = pd_term_structure.pd_12m_pit
 
@@ -493,7 +493,7 @@ def evaluate_sicr_staging(
     )
 
     is_stage_3 = (initial_stage == 3) | (dpd >= 90)
-    # Non-delinquent Stage 2 loans without hard qualitative deterioration can cure when PD eases.
+    # non-delinquent stage 2 loans without hard qualitative deterioration can cure when PD eases.
     can_cure = (
         (initial_stage == 2)
         & (~is_stage_3)
@@ -535,9 +535,9 @@ def compute_stage_transition_matrices(
     macro_projections: pd.DataFrame,
     stage3_cure_rate: float = 0.0,
 ) -> pd.DataFrame:
-    """Compute quarterly macro-sensitive 3x3 IFRS 9 Stage 1/2/3 Markov transition matrices.
+    """compute quarterly macro-sensitive 3x3 IFRS 9 stage 1/2/3 Markov transition matrices.
 
-    Each row represents a segment-quarter transition matrix with row sums equal to 1.0:
+    each row represents a segment-quarter transition matrix with row sums equal to 1.0:
     ``p_11 + p_12 + p_13 = 1``, ``p_21 + p_22 + p_23 = 1``, ``p_31 + p_32 + p_33 = 1``.
     """
     if not (0.0 <= stage3_cure_rate <= 0.25):
@@ -557,7 +557,7 @@ def compute_stage_transition_matrices(
         cure_rate = float(row.predicted_cure_rate)
         cure_mult = float(row.cure_multiplier)
 
-        # Stage 1 transitions: default hazard, macro-amplified SICR migration, and retention.
+        # stage 1 transitions: default hazard, macro-amplified SICR migration, and retention.
         p_13 = float(np.clip(q_pd * 0.60, 0.0002, 0.25))
         p_12 = float(np.clip(base_s1_to_s2[seg] * np.power(max(pd_mult, 0.1), 1.15), 0.005, 0.45))
         if p_12 + p_13 > 0.95:
@@ -566,7 +566,7 @@ def compute_stage_transition_matrices(
             p_13 *= scale
         p_11 = 1.0 - p_12 - p_13
 
-        # Stage 2 transitions: satellite cure rate to Stage 1, elevated default rate to Stage 3.
+        # stage 2 transitions: satellite cure rate to stage 1, elevated default rate to stage 3.
         p_23 = float(np.clip(q_pd * 4.0, 0.005, 0.55))
         p_21 = float(np.clip(cure_rate, 0.01, 0.50))
         if p_21 + p_23 > 0.95:
@@ -575,7 +575,7 @@ def compute_stage_transition_matrices(
             p_23 *= scale
         p_22 = 1.0 - p_21 - p_23
 
-        # Stage 3 transitions: absorbing credit-impaired by default (optional small cure to S2).
+        # stage 3 transitions: absorbing credit-impaired by default (optional small cure to S2).
         p_31 = 0.0
         p_32 = float(np.clip(stage3_cure_rate * cure_mult, 0.0, 0.25))
         p_33 = 1.0 - p_31 - p_32
@@ -606,7 +606,7 @@ def project_stage_distribution(
     transition_matrices: pd.DataFrame,
     segment: SegmentName,
 ) -> pd.DataFrame:
-    """Propagate initial Stage 1/2/3 portfolio shares forward through quarterly Markov matrices."""
+    """propagate initial stage 1/2/3 portfolio shares forward through quarterly Markov matrices."""
     vec = np.asarray(initial_shares, dtype=float)
     if vec.shape != (3,) or np.any(vec < 0.0) or not np.isclose(vec.sum(), 1.0, atol=1e-5):
         raise ValueError("initial_shares must be 3 non-negative floats summing to 1.0.")
@@ -628,7 +628,7 @@ def project_stage_distribution(
             ],
             dtype=float,
         )
-        # Re-normalize defensively for 6-decimal rounding precision.
+        # re-normalize defensively for 6-decimal rounding precision.
         mat = mat / mat.sum(axis=1, keepdims=True)
         next_vec = curr @ mat
         rows.append(

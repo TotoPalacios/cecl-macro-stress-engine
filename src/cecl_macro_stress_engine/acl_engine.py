@@ -1,6 +1,6 @@
-"""Core US GAAP CECL (ASC 326) vs. IFRS 9 Expected Credit Loss (ECL) engine.
+"""core US GAAP CECL (ASC 326) vs. IFRS 9 expected credit loss (ECL) engine.
 
-Calculates loan-level discounted ECL (at loan EIR/APR) across Base, Adverse, and Severe
+calculates loan-level discounted ECL (at loan EIR/APR) across base, adverse, and severe
 macroeconomic scenarios plus probability-weighted ECL, isolating macro parameter stress
 impacts and IFRS 9 SICR stage migration cliff effects by segment and stage.
 """
@@ -32,7 +32,7 @@ from cecl_macro_stress_engine.macro_scenarios import (
 
 @dataclass(frozen=True)
 class ScenarioECLOutput:
-    """Detailed single-scenario ECL calculation outputs."""
+    """detailed single-scenario ECL calculation outputs."""
 
     scenario: str
     loan_ecl: pd.DataFrame
@@ -43,7 +43,7 @@ class ScenarioECLOutput:
 
 @dataclass(frozen=True)
 class ACLEngineResult:
-    """Comprehensive multi-scenario CECL vs. IFRS 9 stress test result."""
+    """comprehensive multi-scenario CECL vs. IFRS 9 stress test result."""
 
     scenario_summary: pd.DataFrame
     segment_attribution: pd.DataFrame
@@ -55,7 +55,7 @@ class ACLEngineResult:
 
 
 def _discount_factors(apr: np.ndarray, n_quarters: int) -> np.ndarray:
-    """Compute quarterly EIR discount factors ``1 / (1 + APR / 4)^t`` for ``t = 1..n_quarters``."""
+    """compute quarterly EIR discount factors ``1 / (1 + APR / 4)^t`` for ``t = 1..n_quarters``."""
     r_q = np.maximum(apr / 4.0, 0.0)[:, None]
     t = np.arange(1, n_quarters + 1, dtype=float)[None, :]
     return np.power(1.0 + r_q, -t)
@@ -68,16 +68,16 @@ def compute_scenario_ecl(
     config: CreditModelConfig | None = None,
     apply_macro: bool = True,
 ) -> ScenarioECLOutput:
-    """Compute loan-level discounted CECL and IFRS 9 ECL for a single macro scenario.
+    """compute loan-level discounted CECL and IFRS 9 ECL for a single macro scenario.
 
-    Args:
-        loans_df: Loan portfolio DataFrame.
-        macro_projections: Output of ``MacroSatelliteSuite.project_scenario``.
-        scenario_label: Scenario identifier (e.g., ``"base"``, ``"adverse"``, ``"severe"``).
-        config: Optional ``CreditModelConfig``.
-        apply_macro: If ``False``, computes the pure TTC baseline without macro shocks.
+    args:
+        loans_df: loan portfolio DataFrame.
+        macro_projections: output of ``MacroSatelliteSuite.project_scenario``.
+        scenario_label: scenario identifier (e.g., ``"base"``, ``"adverse"``, ``"severe"``).
+        config: optional ``CreditModelConfig``.
+        apply_macro: if ``False``, computes the pure TTC baseline without macro shocks.
 
-    Returns:
+    returns:
         ``ScenarioECLOutput`` containing loan-level ECL, quarterly loss flows, staging,
         and Markov transition matrices.
     """
@@ -125,7 +125,7 @@ def compute_scenario_ecl(
         )
         stressed_stage = initial_stage_arr
 
-    # Static-stage EAD (for clean cliff isolation) vs. dynamic-stage EAD.
+    # static-stage EAD (for clean cliff isolation) vs. dynamic-stage EAD.
     initial_stage = loans_df["ifrs9_stage"].to_numpy(dtype=int)
     ead_static = project_ead_term_structure(
         loans_df=loans_df,
@@ -159,10 +159,10 @@ def compute_scenario_ecl(
     ecl_12m_static = el_disc_static[:, :q_12m_end].sum(axis=1)
     ecl_lifetime_static = el_disc_static.sum(axis=1)
 
-    # US GAAP CECL (ASC 326): Lifetime ECL for all loans regardless of stage.
+    # US GAAP CECL (ASC 326): lifetime ECL for all loans regardless of stage.
     cecl_ecl = ecl_lifetime
 
-    # IFRS 9: Stage 1 -> 12-month ECL; Stage 2 & Stage 3 -> Lifetime ECL.
+    # IFRS 9: stage 1 -> 12-month ECL; stage 2 & stage 3 -> lifetime ECL.
     ifrs9_ecl_static = np.where(initial_stage == 1, ecl_12m_static, ecl_lifetime_static)
     ifrs9_ecl = np.where(stressed_stage == 1, ecl_12m, ecl_lifetime)
     ifrs9_cliff_impact = ifrs9_ecl - ifrs9_ecl_static
@@ -193,7 +193,7 @@ def compute_scenario_ecl(
         }
     )
 
-    # Aggregate quarterly expected loss cash flows across the R&S forecast horizon by segment.
+    # aggregate quarterly expected loss cash flows across the R&S forecast horizon by segment.
     quarters_meta = (
         macro_projections.loc[:, ["quarter_index", "quarter"]]
         .drop_duplicates()
@@ -238,7 +238,7 @@ def _summarize_loan_ecl(
     loan_df: pd.DataFrame,
     ttc_loan_df: pd.DataFrame,
 ) -> dict[str, object]:
-    """Build one portfolio-level summary row with macro and cliff attribution."""
+    """build one portfolio-level summary row with macro and cliff attribution."""
     total_bal = float(loan_df["current_balance"].sum())
     cecl_total = float(loan_df["cecl_ecl"].sum())
     ifrs9_total = float(loan_df["ifrs9_ecl"].sum())
@@ -291,7 +291,7 @@ def _build_segment_attribution(
     loan_df: pd.DataFrame,
     ttc_loan_df: pd.DataFrame,
 ) -> pd.DataFrame:
-    """Build segment-level ECL attribution isolating volume mix, macro stress, and cliff effect."""
+    """build segment-level ECL attribution isolating volume mix, macro stress, and cliff effect."""
     total_bal = float(loan_df["current_balance"].sum())
     rows: list[dict[str, object]] = []
     for seg in VALID_SEGMENTS:
@@ -333,7 +333,7 @@ def _build_stage_attribution(
     scenario_name: str,
     loan_df: pd.DataFrame,
 ) -> pd.DataFrame:
-    """Build IFRS 9 stage-level ECL breakdown showing where CECL and IFRS 9 diverge."""
+    """build IFRS 9 stage-level ECL breakdown showing where CECL and IFRS 9 diverge."""
     total_bal = float(loan_df["current_balance"].sum())
     rows: list[dict[str, object]] = []
     for stage in (1, 2, 3):
@@ -363,7 +363,7 @@ def _build_stage_attribution(
 
 
 class ACLEngine:
-    """Institutional CECL (US GAAP ASC 326) and IFRS 9 provisioning and stress test engine."""
+    """institutional CECL (US GAAP ASC 326) and IFRS 9 provisioning and stress test engine."""
 
     def __init__(
         self,
@@ -382,16 +382,16 @@ class ACLEngine:
         horizon_quarters: int = 20,
         weights: ScenarioWeights | None = None,
     ) -> ACLEngineResult:
-        """Execute full multi-scenario CECL vs. IFRS 9 stress test and attribution analysis.
+        """execute full multi-scenario CECL vs. IFRS 9 stress test and attribution analysis.
 
-        Args:
-            loans_df: Loan portfolio tape DataFrame.
-            scenarios: Optional dict of ``base``, ``adverse``, ``severe`` macro DataFrames.
-                If ``None``, generates the standard 3-scenario suite.
+        args:
+            loans_df: loan portfolio tape DataFrame.
+            scenarios: optional dict of ``base``, ``adverse``, ``severe`` macro DataFrames.
+                if ``None``, generates the standard 3-scenario suite.
             horizon_quarters: R&S macro forecast horizon when generating default scenarios.
-            weights: Optional override for ``ScenarioWeights``.
+            weights: optional override for ``ScenarioWeights``.
 
-        Returns:
+        returns:
             ``ACLEngineResult`` with scenario summaries, segment & stage attribution tables,
             loan-level ECL tables, quarterly loss schedules, and transition matrices.
         """
@@ -406,7 +406,7 @@ class ACLEngine:
         if missing:
             raise ValueError(f"scenarios missing required keys: {sorted(missing)}")
 
-        # 1. Pure TTC baseline (macro shocks disabled) for attribution decomposition.
+        # 1. pure TTC baseline (macro shocks disabled) for attribution decomposition.
         base_macro_proj = self.satellite_suite.project_scenario(scen_map["base"])
         ttc_out = compute_scenario_ecl(
             loans_df=loans_df,
@@ -416,7 +416,7 @@ class ACLEngine:
             apply_macro=False,
         )
 
-        # 2. Run Base, Adverse, and Severe scenarios.
+        # 2. run base, adverse, and severe scenarios.
         scenario_outputs: dict[ScenarioName, ScenarioECLOutput] = {}
         for name in VALID_SCENARIOS:
             macro_proj = (
@@ -432,7 +432,7 @@ class ACLEngine:
                 apply_macro=True,
             )
 
-        # 3. Probability-weighted loan-level ECL across Base / Adverse / Severe.
+        # 3. probability-weighted loan-level ECL across base / adverse / severe.
         weighted_loans = scenario_outputs["base"].loan_ecl.loc[
             :, ["loan_id", "segment", "facility_type", "current_balance", "initial_stage"]
         ].copy()
@@ -476,7 +476,7 @@ class ACLEngine:
         for col in num_cols:
             weighted_loans[col] = np.round(weighted_loans[col], 4 if "pd_" in col else 2)
 
-        # 4. Assemble summary, segment attribution, and stage attribution tables.
+        # 4. assemble summary, segment attribution, and stage attribution tables.
         summary_rows = [
             _summarize_loan_ecl("ttc_baseline", ttc_out.loan_ecl, ttc_out.loan_ecl),
         ]
@@ -498,7 +498,7 @@ class ACLEngine:
             quarterly_losses[name] = out.quarterly_losses
             trans_mats[name] = out.transition_matrices
 
-        # Add weighted summary row (with probability-weighted migrated balance).
+        # add weighted summary row (with probability-weighted migrated balance).
         w_summary = _summarize_loan_ecl("weighted", weighted_loans, ttc_out.loan_ecl)
         w_migrated_bal = float(
             (weighted_loans["migrated_1_to_2_prob"] * weighted_loans["current_balance"]).sum()

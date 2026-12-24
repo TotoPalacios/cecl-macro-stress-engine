@@ -1,12 +1,12 @@
-"""Shared Liquid Glass visual system for the Streamlit dashboard.
+"""shared liquid glass visual system for the Streamlit dashboard.
 
-Mirrors the dark, minimalist, borderless aesthetic of the static GitHub Pages showcase
+mirrors the dark, minimalist, borderless aesthetic of the static GitHub Pages showcase
 (docs/index.html, docs/styles.css, docs/app.js):
-- Deep obsidian canvas (#08080A) with a fixed top-right-to-bottom-left liquid silk
+- deep obsidian canvas (#08080a) with a fixed top-right-to-bottom-left liquid silk
   SVG wave background embedded via base64 data URI so Streamlit never strips SVG filters.
-- Borderless translucent glass surfaces with backdrop-filter blur and saturation.
-- Editorial 2-column Hero (title + 2x2 glass mini-metric grid) and pill-segmented tabs.
-- High-contrast dual-tone crimson (#DC2626) and metallic silver (#F4F4F5 / #D4D4D8)
+- borderless translucent glass surfaces with backdrop-filter blur and saturation.
+- editorial 2-column hero (title + 2x2 glass mini-metric grid) and pill-segmented tabs.
+- high-contrast dual-tone crimson (#DC2626) and metallic silver (#F4F4F5 / #D4D4D8)
   chart palette with centered horizontal top legends.
 """
 
@@ -37,7 +37,7 @@ LIQUID_GLASS_PALETTE: dict[str, str] = {
     "yellow": "#F59E0B",
 }
 
-# Backwards-compatible alias for any callers importing CARP_PALETTE.
+# backwards-compatible alias for any callers importing CARP_PALETTE.
 CARP_PALETTE = LIQUID_GLASS_PALETTE
 
 _WAVE_SVG = """<svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
@@ -91,7 +91,7 @@ _WAVE_SVG = """<svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" 
 
 _WAVE_SVG_B64 = base64.b64encode(_WAVE_SVG.encode("utf-8")).decode("ascii")
 
-# Kept as empty string so app.py imports remain clean; background lives on stAppViewContainer.
+# kept as empty string so app.py imports remain clean; background lives on stAppViewContainer.
 AMBIENT_WAVE_HTML = ""
 
 LIQUID_GLASS_CSS = (
@@ -496,7 +496,7 @@ def apply_liquid_glass_layout(
     legend_title: str | None = None,
     horizontal_bars: bool = False,
 ) -> go.Figure:
-    """Apply Liquid Glass Plotly layout matching the static web showcase."""
+    """apply liquid glass Plotly layout matching the static web showcase."""
     p = LIQUID_GLASS_PALETTE
     layout_kwargs: dict[str, object] = {
         "height": height,

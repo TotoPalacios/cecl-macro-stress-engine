@@ -1,4 +1,4 @@
-"""Validate docs/data/showcase_snapshot.json schema and basic invariants."""
+"""validate docs/data/showcase_snapshot.json schema and basic invariants."""
 
 from __future__ import annotations
 

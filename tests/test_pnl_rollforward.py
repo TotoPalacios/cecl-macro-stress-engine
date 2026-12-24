@@ -1,4 +1,4 @@
-"""Unit tests for multi-quarter ACL roll-forward, NII/PPNR P&L sensitivity, and CET1 capital."""
+"""unit tests for multi-quarter ACL roll-forward, NII/PPNR P&L sensitivity, and CET1 capital."""
 
 from __future__ import annotations
 
@@ -38,7 +38,7 @@ def test_acl_rollforward_exact_accounting_identity(phase3_bundle: tuple) -> None
     _, _, res = phase3_bundle
     rf = res.acl_rollforward
 
-    # Beginning ACL + Provision Expense - Gross Charge-Offs + Recoveries == Ending ACL.
+    # beginning ACL + provision expense - gross charge-offs + recoveries == ending ACL.
     lhs = (
         rf["beginning_acl"]
         + rf["provision_expense"]
@@ -47,13 +47,13 @@ def test_acl_rollforward_exact_accounting_identity(phase3_bundle: tuple) -> None
     )
     assert np.allclose(lhs, rf["ending_acl"], atol=0.05)
 
-    # Net Charge-Offs == Gross Charge-Offs - Recoveries, and Reserve Build == End - Beg.
+    # net charge-offs == gross charge-offs - recoveries, and reserve build == end - beg.
     assert np.allclose(rf["gross_charge_offs"] - rf["recoveries"], rf["net_charge_offs"], atol=0.05)
     assert np.allclose(rf["ending_acl"] - rf["beginning_acl"], rf["reserve_build_release"], atol=0.05)
     assert (rf["gross_charge_offs"] >= rf["net_charge_offs"] - 1e-6).all()
     assert (rf["recoveries"] >= 0.0).all()
 
-    # Exact quarter-over-quarter continuity: Beginning_ACL[q] == Ending_ACL[q-1].
+    # exact quarter-over-quarter continuity: Beginning_ACL[q] == Ending_ACL[q-1].
     for scen in (*VALID_SCENARIOS, "weighted"):
         for regime in ("cecl", "ifrs9"):
             sub = rf.loc[(rf["scenario"] == scen) & (rf["regime"] == regime)].sort_values(
@@ -64,7 +64,7 @@ def test_acl_rollforward_exact_accounting_identity(phase3_bundle: tuple) -> None
             prev_end = sub["ending_acl"].to_numpy()[:-1]
             assert np.allclose(beg, prev_end, atol=0.05)
 
-    # Ending CECL ACL is always >= Ending IFRS 9 ACL in every scenario and quarter.
+    # ending CECL ACL is always >= ending IFRS 9 ACL in every scenario and quarter.
     cecl_end = rf.loc[rf["regime"] == "cecl"].sort_values(["scenario", "quarter_index"])[
         "ending_acl"
     ]
@@ -93,15 +93,15 @@ def test_pnl_waterfall_and_capital_sensitivity(phase3_bundle: tuple) -> None:
         pnl["ppnr"] - pnl["provision_ifrs9"], pnl["pre_tax_income_ifrs9"], atol=0.05
     )
 
-    # Severity ordering: Severe has higher cumulative provisions, higher non-accrual drag,
-    # lower cumulative Pre-Tax Income, and lower trough CET1 than Base.
+    # severity ordering: severe has higher cumulative provisions, higher non-accrual drag,
+    # lower cumulative pre-tax income, and lower trough CET1 than base.
     assert exec_sum.loc["base", "cum_provision_cecl"] < exec_sum.loc["adverse", "cum_provision_cecl"]
     assert exec_sum.loc["adverse", "cum_provision_cecl"] < exec_sum.loc["severe", "cum_provision_cecl"]
     assert exec_sum.loc["severe", "cum_non_accrual_drag"] > exec_sum.loc["base", "cum_non_accrual_drag"]
     assert exec_sum.loc["severe", "cum_pre_tax_cecl"] < exec_sum.loc["base", "cum_pre_tax_cecl"]
     assert exec_sum.loc["severe", "trough_cet1_cecl_pct"] < exec_sum.loc["base", "trough_cet1_cecl_pct"]
 
-    # Weighted executive P&L flows match exact 50/35/15 probability weighting.
+    # weighted executive P&L flows match exact 50/35/15 probability weighting.
     w = res.acl_engine_result.weights.as_dict()
     for col in ("cum_nii", "cum_ppnr", "cum_nco", "cum_provision_cecl", "cum_pre_tax_cecl"):
         expected = sum(w[s] * float(exec_sum.loc[s, col]) for s in VALID_SCENARIOS)
