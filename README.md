@@ -17,7 +17,7 @@ Quantitative **US GAAP CECL (ASC 326)** and **IFRS 9** Macroeconomic Stress Test
 - **Credit Risk Term Structures & Markov Staging:** Vectorized quarterly marginal/cumulative PIT PDs with vintage seasoning, rating cyclical betas (`R1`-`R7`), and ASC 326 straight-line R&S reversion; downturn collateral LGD haircuts; EAD schedules with level-payment amortization, rate-sensitive CPR prepayments, and stage/macro-sensitive revolving CCFs; plus stochastic 3x3 IFRS 9 transition matrices.
 - **Reconciled ACL Roll-Forward & Bank P&L / Capital Impact:** Projects quarterly `Beginning ACL + Provision Expense - Gross Charge-Offs + Recoveries = Ending ACL`, floating/fixed asset yield repricing, deposit-beta funding costs, Stage 3 non-accrual interest suspension drag, NIM compression, PPNR, Pre-Tax Income, ROA, and CET1 capital ratio trajectories against the 7.0% Basel III minimum + CCB benchmark.
 - **Model Validation & Tornado Sensitivity Suite (`validation.py`):** Inspired by foundational MRM principles (originally articulated in **SR 11-7**, which was formally superseded by interagency **SR 26-2** on April 17, 2026). Performs chronological Out-of-Time (OOT) holdout backtesting (44Q train / 16Q holdout), full-sample econometric residual & collinearity diagnostics (Durbin-Watson, VIF, Jarque-Bera, Breusch-Pagan) with configurable RAG status thresholds (`PASS` / `WATCH` / `FAIL`), and One-at-a-Time (OAT) Tornado sensitivity analysis across 6 standardized macro, credit, behavioral, and funding shocks.
-- **Executive CARP Dark Mode Simulator:** Cached 4-tab Streamlit + Plotly web application styled in a unified dark charcoal/rich-black palette (`#111111` canvas, `#262524` surfaces, `#E2211C` CARP Red / `#74ACDF` Sky Blue / `#6AA746` Green / `#F6B40E` Yellow accents) with live macro shock sliders, Title Case formatted financial tables, and one-click CSV/Parquet report exports.
+- **Executive Dark Mode Simulator:** Cached 4-tab Streamlit + Plotly web application styled in a unified Liquid Glass dark palette (`#08080A` obsidian canvas, translucent glass surfaces, `#DC2626` crimson and `#F4F4F5` metallic silver accents) with live macro shock sliders, Title Case formatted financial tables, and one-click CSV/Parquet report exports.
 
 ---
 
@@ -70,7 +70,7 @@ Reproducible via `PortfolioConfig(n_loans=5000, seed=42)`, `PnLConfig(rollforwar
 
 ## Interactive Dashboard (4 Executive Tabs)
 
-Styled with the **CARP Dark Mode** visual system (`.streamlit/config.toml` + custom CSS + `theme=None` Plotly layouts), cached via `@st.cache_data` and `@st.cache_resource` for sub-second reruns:
+Styled with the **Liquid Glass Dark Mode** visual system (`.streamlit/config.toml` + shared `theme.py` CSS + `theme=None` Plotly layouts), cached via `@st.cache_data` and `@st.cache_resource` for sub-second reruns:
 
 1. **CECL vs. IFRS 9 Overview:** Executive KPI strip with live CET1 buffer & SICR status badges, scenario reserve comparison bars, TTC-to-CECL attribution waterfall, and formatted segment attribution table (`Consumer Unsecured`, `Auto`, `SME Commercial`).
 2. **Macro Paths & Stage Migration:** Synchronized multi-quarter trajectories for Unemployment, Fed Funds, and CPI Inflation reflecting custom shock overlays, stacked IFRS 9 stage mix across scenarios, and interactive Markov Stage 1/2/3 migration area forecasts.
@@ -85,7 +85,7 @@ Styled with the **CARP Dark Mode** visual system (`.streamlit/config.toml` + cus
 .github/workflows/
   pages.yml            # GitHub Actions workflow deploying docs/ to GitHub Pages
 .streamlit/
-  config.toml          # CARP Dark Mode theme, Windows poll watcher, telemetry off
+  config.toml          # Dark mode theme, Windows poll watcher, telemetry off
 docs/                  # Static GitHub Pages showcase (zero-backend, precomputed JSON)
   index.html
   styles.css
@@ -102,7 +102,9 @@ src/cecl_macro_stress_engine/
   pnl_rollforward.py   # Multi-quarter ACL roll-forward + NII, PPNR, ROA, CET1 sensitivity
   validation.py        # Chronological OOT backtesting, residual diagnostics, and OAT Tornado suite
   dashboard/
-    app.py             # Interactive 4-tab CARP Dark Mode Streamlit + Plotly simulator
+    app.py             # Interactive 4-tab Liquid Glass dark mode Streamlit + Plotly simulator
+    theme.py           # Shared Liquid Glass palette, SVG wave background, and Plotly layout
+    launcher.py        # Packaged CLI launcher for cecl-dashboard
 tests/                 # 28 automated unit & Streamlit AppTest checks
   test_smoke.py
   test_data_generator.py
